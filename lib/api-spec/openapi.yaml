@@ -3,20 +3,68 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: MobiShop E-Commerce API — Stealth Dropshipping + Own Stock
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Customer authentication
+  - name: config
+    description: Remote config for mobile app
+  - name: products
+    description: Customer-facing product catalog
+  - name: categories
+    description: Product categories
+  - name: cart
+    description: Shopping cart
+  - name: wishlist
+    description: Customer wishlist
+  - name: orders
+    description: Customer orders
+  - name: coupons
+    description: Coupon validation
+  - name: shipping
+    description: Shipping zones and rates
+  - name: admin-auth
+    description: Admin authentication
+  - name: admin-dashboard
+    description: Admin analytics and stats
+  - name: admin-products
+    description: Admin product management
+  - name: admin-categories
+    description: Admin category management
+  - name: admin-orders
+    description: Admin order management
+  - name: admin-customers
+    description: Admin customer management
+  - name: admin-banners
+    description: Admin banner management
+  - name: admin-sections
+    description: Admin home section management
+  - name: admin-coupons
+    description: Admin coupon management
+  - name: admin-notifications
+    description: Admin push notifications
+  - name: admin-sync
+    description: Admin WordPress sync control
+  - name: admin-settings
+    description: Admin store settings
+  - name: admin-shipping
+    description: Admin shipping zone management
+  - name: admin-payments
+    description: Admin payment gateway config
+  - name: admin-stealth
+    description: Admin stealth/status rewrite config
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,7 +72,1530 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── AUTH ────────────────────────────────────────────────────────────────────
+  /auth/register:
+    post:
+      operationId: registerCustomer
+      tags: [auth]
+      summary: Register a new customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginCustomer
+      tags: [auth]
+      summary: Customer login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getCustomerProfile
+      tags: [auth]
+      summary: Get current customer profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProfile"
+
+  /auth/profile:
+    put:
+      operationId: updateCustomerProfile
+      tags: [auth]
+      summary: Update customer profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProfile"
+
+  /auth/addresses:
+    get:
+      operationId: getCustomerAddresses
+      tags: [auth]
+      summary: List saved addresses
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Address"
+    post:
+      operationId: addCustomerAddress
+      tags: [auth]
+      summary: Add a saved address
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Address"
+
+  /auth/addresses/{id}:
+    delete:
+      operationId: deleteCustomerAddress
+      tags: [auth]
+      summary: Delete a saved address
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── REMOTE CONFIG ────────────────────────────────────────────────────────────
+  /config:
+    get:
+      operationId: getRemoteConfig
+      tags: [config]
+      summary: Get app remote config (theme, banners, sections, store info)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RemoteConfig"
+
+  /config/geo:
+    get:
+      operationId: detectGeo
+      tags: [config]
+      summary: Detect customer country and return shipping zone + currency + payment methods
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeoInfo"
+
+  # ─── PRODUCTS (Customer) ──────────────────────────────────────────────────────
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List products (no supplier data)
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: category
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: search
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: minPrice
+          in: query
+          schema:
+            type: ["number", "null"]
+        - name: maxPrice
+          in: query
+          schema:
+            type: ["number", "null"]
+        - name: inStock
+          in: query
+          schema:
+            type: ["boolean", "null"]
+        - name: onSale
+          in: query
+          schema:
+            type: ["boolean", "null"]
+        - name: featured
+          in: query
+          schema:
+            type: ["boolean", "null"]
+        - name: section
+          in: query
+          schema:
+            type: ["string", "null"]
+            enum: [best_sellers, new_arrivals, trending, featured, null]
+        - name: sortBy
+          in: query
+          schema:
+            type: ["string", "null"]
+            enum: [price_asc, price_desc, newest, popularity, discount, null]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListResponse"
+
+  /products/{id}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get product detail (no supplier data)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /products/search/autocomplete:
+    get:
+      operationId: searchProductsAutocomplete
+      tags: [products]
+      summary: Search autocomplete suggestions
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  # ─── CATEGORIES (Customer) ────────────────────────────────────────────────────
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List visible categories
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
+  # ─── CART ─────────────────────────────────────────────────────────────────────
+  /cart:
+    get:
+      operationId: getCart
+      tags: [cart]
+      summary: Get current cart
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+
+  /cart/items:
+    post:
+      operationId: addCartItem
+      tags: [cart]
+      summary: Add item to cart
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCartItemRequest"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+
+  /cart/items/{id}:
+    put:
+      operationId: updateCartItem
+      tags: [cart]
+      summary: Update cart item quantity
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCartItemRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+    delete:
+      operationId: removeCartItem
+      tags: [cart]
+      summary: Remove item from cart
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+
+  /cart/clear:
+    delete:
+      operationId: clearCart
+      tags: [cart]
+      summary: Clear entire cart
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Cleared
+
+  # ─── WISHLIST ─────────────────────────────────────────────────────────────────
+  /wishlist:
+    get:
+      operationId: getWishlist
+      tags: [wishlist]
+      summary: Get customer wishlist
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProductCard"
+    post:
+      operationId: addToWishlist
+      tags: [wishlist]
+      summary: Add product to wishlist
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishlistRequest"
+      responses:
+        "201":
+          description: Added
+
+  /wishlist/{productId}:
+    delete:
+      operationId: removeFromWishlist
+      tags: [wishlist]
+      summary: Remove product from wishlist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Removed
+
+  # ─── ORDERS ───────────────────────────────────────────────────────────────────
+  /orders:
+    get:
+      operationId: listCustomerOrders
+      tags: [orders]
+      summary: List customer orders
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderListResponse"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Place an order
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerOrder"
+
+  /orders/{id}:
+    get:
+      operationId: getCustomerOrder
+      tags: [orders]
+      summary: Get order details
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerOrder"
+
+  /orders/{id}/cancel:
+    post:
+      operationId: cancelOrder
+      tags: [orders]
+      summary: Cancel an order (if not shipped)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerOrder"
+
+  # ─── COUPONS ─────────────────────────────────────────────────────────────────
+  /coupons/validate:
+    post:
+      operationId: validateCoupon
+      tags: [coupons]
+      summary: Validate a coupon code
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CouponValidateRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CouponValidateResponse"
+
+  # ─── SHIPPING ─────────────────────────────────────────────────────────────────
+  /shipping/zones:
+    get:
+      operationId: listShippingZones
+      tags: [shipping]
+      summary: List shipping zones
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShippingZone"
+
+  # ─── ADMIN AUTH ───────────────────────────────────────────────────────────────
+  /admin/auth/login:
+    post:
+      operationId: adminLogin
+      tags: [admin-auth]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── ADMIN DASHBOARD ──────────────────────────────────────────────────────────
+  /admin/dashboard:
+    get:
+      operationId: getAdminDashboard
+      tags: [admin-dashboard]
+      summary: Get admin dashboard stats
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminDashboard"
+
+  /admin/dashboard/revenue:
+    get:
+      operationId: getRevenueChart
+      tags: [admin-dashboard]
+      summary: Get daily revenue chart data
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RevenueDataPoint"
+
+  # ─── ADMIN PRODUCTS ───────────────────────────────────────────────────────────
+  /admin/products:
+    get:
+      operationId: adminListProducts
+      tags: [admin-products]
+      summary: List all products (includes supplier data)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: type
+          in: query
+          schema:
+            type: ["string", "null"]
+            enum: [dropship, own, null]
+        - name: search
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: category
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProductListResponse"
+    post:
+      operationId: adminCreateProduct
+      tags: [admin-products]
+      summary: Create an own-stock product
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCreateProductRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+
+  /admin/products/{id}:
+    get:
+      operationId: adminGetProduct
+      tags: [admin-products]
+      summary: Get product (admin view with supplier data)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+    put:
+      operationId: adminUpdateProduct
+      tags: [admin-products]
+      summary: Update product
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateProductRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+    delete:
+      operationId: adminDeleteProduct
+      tags: [admin-products]
+      summary: Delete product
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /admin/products/margin-rule:
+    put:
+      operationId: updateMarginRule
+      tags: [admin-products]
+      summary: Update global dropship margin rule
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarginRuleRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarginRuleRequest"
+
+  # ─── ADMIN CATEGORIES ─────────────────────────────────────────────────────────
+  /admin/categories:
+    get:
+      operationId: adminListCategories
+      tags: [admin-categories]
+      summary: List all categories
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+    post:
+      operationId: adminCreateCategory
+      tags: [admin-categories]
+      summary: Create category
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+
+  /admin/categories/{id}:
+    put:
+      operationId: adminUpdateCategory
+      tags: [admin-categories]
+      summary: Update category
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+    delete:
+      operationId: adminDeleteCategory
+      tags: [admin-categories]
+      summary: Delete category
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── ADMIN ORDERS ─────────────────────────────────────────────────────────────
+  /admin/orders:
+    get:
+      operationId: adminListOrders
+      tags: [admin-orders]
+      summary: List all orders
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: type
+          in: query
+          schema:
+            type: ["string", "null"]
+            enum: [dropship, own, mixed, null]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrderListResponse"
+
+  /admin/orders/{id}:
+    get:
+      operationId: adminGetOrder
+      tags: [admin-orders]
+      summary: Get order detail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrder"
+
+  /admin/orders/{id}/status:
+    put:
+      operationId: adminUpdateOrderStatus
+      tags: [admin-orders]
+      summary: Update order status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderStatusRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrder"
+
+  # ─── ADMIN CUSTOMERS ──────────────────────────────────────────────────────────
+  /admin/customers:
+    get:
+      operationId: adminListCustomers
+      tags: [admin-customers]
+      summary: List all customers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCustomerListResponse"
+
+  /admin/customers/{id}/block:
+    put:
+      operationId: adminToggleCustomerBlock
+      tags: [admin-customers]
+      summary: Block or unblock a customer
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlockRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCustomer"
+
+  # ─── ADMIN BANNERS ────────────────────────────────────────────────────────────
+  /admin/banners:
+    get:
+      operationId: adminListBanners
+      tags: [admin-banners]
+      summary: List banners
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Banner"
+    post:
+      operationId: adminCreateBanner
+      tags: [admin-banners]
+      summary: Create banner
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BannerRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Banner"
+
+  /admin/banners/{id}:
+    put:
+      operationId: adminUpdateBanner
+      tags: [admin-banners]
+      summary: Update banner
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BannerRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Banner"
+    delete:
+      operationId: adminDeleteBanner
+      tags: [admin-banners]
+      summary: Delete banner
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── ADMIN SECTIONS ───────────────────────────────────────────────────────────
+  /admin/sections:
+    get:
+      operationId: adminListSections
+      tags: [admin-sections]
+      summary: List home sections config
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppSection"
+    put:
+      operationId: adminUpdateSections
+      tags: [admin-sections]
+      summary: Update home sections order and visibility
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/AppSection"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppSection"
+
+  # ─── ADMIN REMOTE CONFIG ──────────────────────────────────────────────────────
+  /admin/config:
+    get:
+      operationId: adminGetConfig
+      tags: [admin-settings]
+      summary: Get full remote config
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RemoteConfig"
+    put:
+      operationId: adminUpdateConfig
+      tags: [admin-settings]
+      summary: Update remote config (theme, store info)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RemoteConfig"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RemoteConfig"
+
+  # ─── ADMIN COUPONS ────────────────────────────────────────────────────────────
+  /admin/coupons:
+    get:
+      operationId: adminListCoupons
+      tags: [admin-coupons]
+      summary: List coupons
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Coupon"
+    post:
+      operationId: adminCreateCoupon
+      tags: [admin-coupons]
+      summary: Create coupon
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CouponRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Coupon"
+
+  /admin/coupons/{id}:
+    put:
+      operationId: adminUpdateCoupon
+      tags: [admin-coupons]
+      summary: Update coupon
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CouponRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Coupon"
+    delete:
+      operationId: adminDeleteCoupon
+      tags: [admin-coupons]
+      summary: Delete coupon
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── ADMIN NOTIFICATIONS ──────────────────────────────────────────────────────
+  /admin/notifications/send:
+    post:
+      operationId: adminSendNotification
+      tags: [admin-notifications]
+      summary: Send push notification
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendNotificationRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationResult"
+
+  /admin/notifications:
+    get:
+      operationId: adminListNotifications
+      tags: [admin-notifications]
+      summary: List sent notifications
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PushNotification"
+
+  # ─── ADMIN SYNC ───────────────────────────────────────────────────────────────
+  /admin/sync/status:
+    get:
+      operationId: getSyncStatus
+      tags: [admin-sync]
+      summary: Get WordPress sync status
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncStatus"
+
+  /admin/sync/trigger:
+    post:
+      operationId: triggerSync
+      tags: [admin-sync]
+      summary: Trigger manual sync from WordPress
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncStatus"
+
+  /admin/sync/logs:
+    get:
+      operationId: getSyncLogs
+      tags: [admin-sync]
+      summary: Get sync logs
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SyncLog"
+
+  /admin/sync/wordpress-config:
+    get:
+      operationId: getWordpressConfig
+      tags: [admin-sync]
+      summary: Get WordPress connection config
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WordpressConfig"
+    put:
+      operationId: updateWordpressConfig
+      tags: [admin-sync]
+      summary: Update WordPress connection config
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordpressConfig"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WordpressConfig"
+
+  # ─── ADMIN SHIPPING ───────────────────────────────────────────────────────────
+  /admin/shipping-zones:
+    get:
+      operationId: adminListShippingZones
+      tags: [admin-shipping]
+      summary: List shipping zones
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShippingZone"
+    post:
+      operationId: adminCreateShippingZone
+      tags: [admin-shipping]
+      summary: Create shipping zone
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingZoneRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingZone"
+
+  /admin/shipping-zones/{id}:
+    put:
+      operationId: adminUpdateShippingZone
+      tags: [admin-shipping]
+      summary: Update shipping zone
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingZoneRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingZone"
+    delete:
+      operationId: adminDeleteShippingZone
+      tags: [admin-shipping]
+      summary: Delete shipping zone
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── ADMIN PAYMENT GATEWAYS ───────────────────────────────────────────────────
+  /admin/payment-gateways:
+    get:
+      operationId: adminListPaymentGateways
+      tags: [admin-payments]
+      summary: List payment gateway configs
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentGatewayConfig"
+    put:
+      operationId: adminUpdatePaymentGateways
+      tags: [admin-payments]
+      summary: Update payment gateway configs
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/PaymentGatewayConfig"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentGatewayConfig"
+
+  # ─── ADMIN STEALTH CONFIG ─────────────────────────────────────────────────────
+  /admin/status-rewrites:
+    get:
+      operationId: adminListStatusRewrites
+      tags: [admin-stealth]
+      summary: List status rewrite rules
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatusRewrite"
+    put:
+      operationId: adminUpdateStatusRewrites
+      tags: [admin-stealth]
+      summary: Update all status rewrite rules
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/StatusRewrite"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatusRewrite"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +1605,1364 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    # ─── AUTH ─────────────────────────────────────────────────────────────────
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        phone:
+          type: ["string", "null"]
+      required:
+        - name
+        - email
+        - password
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/CustomerProfile"
+      required:
+        - token
+        - user
+
+    CustomerProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        isBlocked:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - isBlocked
+        - createdAt
+
+    UpdateProfileRequest:
+      type: object
+      properties:
+        name:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+
+    Address:
+      type: object
+      properties:
+        id:
+          type: integer
+        label:
+          type: ["string", "null"]
+        fullName:
+          type: string
+        phone:
+          type: string
+        addressLine1:
+          type: string
+        addressLine2:
+          type: ["string", "null"]
+        city:
+          type: string
+        state:
+          type: ["string", "null"]
+        country:
+          type: string
+        postalCode:
+          type: ["string", "null"]
+        isDefault:
+          type: boolean
+      required:
+        - id
+        - fullName
+        - phone
+        - addressLine1
+        - city
+        - country
+        - isDefault
+
+    AddressRequest:
+      type: object
+      properties:
+        label:
+          type: ["string", "null"]
+        fullName:
+          type: string
+        phone:
+          type: string
+        addressLine1:
+          type: string
+        addressLine2:
+          type: ["string", "null"]
+        city:
+          type: string
+        state:
+          type: ["string", "null"]
+        country:
+          type: string
+        postalCode:
+          type: ["string", "null"]
+        isDefault:
+          type: boolean
+      required:
+        - fullName
+        - phone
+        - addressLine1
+        - city
+        - country
+
+    # ─── REMOTE CONFIG ────────────────────────────────────────────────────────
+    RemoteConfig:
+      type: object
+      properties:
+        theme:
+          $ref: "#/components/schemas/ThemeConfig"
+        store:
+          $ref: "#/components/schemas/StoreConfig"
+        banners:
+          type: array
+          items:
+            $ref: "#/components/schemas/Banner"
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppSection"
+        updatedAt:
+          type: string
+      required:
+        - theme
+        - store
+        - banners
+        - sections
+        - updatedAt
+
+    ThemeConfig:
+      type: object
+      properties:
+        primaryColor:
+          type: string
+        secondaryColor:
+          type: string
+        backgroundColor:
+          type: string
+        cardColor:
+          type: string
+        textColor:
+          type: string
+        buttonStyle:
+          type: string
+          enum: [rounded, square, pill]
+        fontStyle:
+          type: string
+          enum: [modern, classic, bold]
+        darkModeEnabled:
+          type: boolean
+      required:
+        - primaryColor
+        - secondaryColor
+        - backgroundColor
+        - cardColor
+        - textColor
+        - buttonStyle
+        - fontStyle
+
+    StoreConfig:
+      type: object
+      properties:
+        name:
+          type: string
+        tagline:
+          type: ["string", "null"]
+        logoUrl:
+          type: ["string", "null"]
+        contactPhone:
+          type: ["string", "null"]
+        contactEmail:
+          type: ["string", "null"]
+        whatsapp:
+          type: ["string", "null"]
+        facebookUrl:
+          type: ["string", "null"]
+        instagramUrl:
+          type: ["string", "null"]
+        aboutUs:
+          type: ["string", "null"]
+        returnPolicy:
+          type: ["string", "null"]
+        shippingPolicy:
+          type: ["string", "null"]
+        maintenanceMode:
+          type: boolean
+        deliveryText:
+          type: ["string", "null"]
+      required:
+        - name
+        - maintenanceMode
+
+    GeoInfo:
+      type: object
+      properties:
+        countryCode:
+          type: string
+        currency:
+          type: string
+        shippingZone:
+          $ref: "#/components/schemas/ShippingZone"
+        paymentMethods:
+          type: array
+          items:
+            type: string
+      required:
+        - countryCode
+        - currency
+        - paymentMethods
+
+    # ─── PRODUCTS ─────────────────────────────────────────────────────────────
+    ProductCard:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        price:
+          type: number
+        salePrice:
+          type: ["number", "null"]
+        discountPercent:
+          type: ["integer", "null"]
+        inStock:
+          type: boolean
+        categoryId:
+          type: ["integer", "null"]
+        isFeatured:
+          type: boolean
+      required:
+        - id
+        - title
+        - price
+        - inStock
+        - isFeatured
+
+    ProductListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductCard"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - items
+        - total
+        - page
+        - limit
+        - totalPages
+
+    ProductVariant:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        value:
+          type: string
+        price:
+          type: ["number", "null"]
+        stockQty:
+          type: integer
+      required:
+        - id
+        - name
+        - value
+        - stockQty
+
+    ProductDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        images:
+          type: array
+          items:
+            type: string
+        price:
+          type: number
+        salePrice:
+          type: ["number", "null"]
+        discountPercent:
+          type: ["integer", "null"]
+        inStock:
+          type: boolean
+        stockQty:
+          type: ["integer", "null"]
+        categoryId:
+          type: ["integer", "null"]
+        isFeatured:
+          type: boolean
+        deliveryText:
+          type: ["string", "null"]
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductVariant"
+        relatedProducts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductCard"
+      required:
+        - id
+        - title
+        - price
+        - inStock
+        - isFeatured
+        - images
+        - variants
+        - relatedProducts
+
+    # ─── CATEGORIES ───────────────────────────────────────────────────────────
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        iconUrl:
+          type: ["string", "null"]
+        color:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isVisible:
+          type: boolean
+        productCount:
+          type: integer
+      required:
+        - id
+        - name
+        - sortOrder
+        - isVisible
+        - productCount
+
+    CategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        iconUrl:
+          type: ["string", "null"]
+        color:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isVisible:
+          type: boolean
+      required:
+        - name
+
+    # ─── CART ─────────────────────────────────────────────────────────────────
+    CartItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        title:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        price:
+          type: number
+        quantity:
+          type: integer
+        variantId:
+          type: ["integer", "null"]
+        variantLabel:
+          type: ["string", "null"]
+      required:
+        - id
+        - productId
+        - title
+        - price
+        - quantity
+
+    Cart:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CartItem"
+        subtotal:
+          type: number
+        itemCount:
+          type: integer
+      required:
+        - items
+        - subtotal
+        - itemCount
+
+    AddCartItemRequest:
+      type: object
+      properties:
+        productId:
+          type: integer
+        quantity:
+          type: integer
+        variantId:
+          type: ["integer", "null"]
+      required:
+        - productId
+        - quantity
+
+    UpdateCartItemRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+      required:
+        - quantity
+
+    WishlistRequest:
+      type: object
+      properties:
+        productId:
+          type: integer
+      required:
+        - productId
+
+    # ─── ORDERS ───────────────────────────────────────────────────────────────
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        title:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        price:
+          type: number
+        quantity:
+          type: integer
+        variantLabel:
+          type: ["string", "null"]
+      required:
+        - id
+        - productId
+        - title
+        - price
+        - quantity
+
+    CustomerOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+        statusLabel:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        subtotal:
+          type: number
+        shippingCost:
+          type: number
+        discountAmount:
+          type: number
+        total:
+          type: number
+        paymentMethod:
+          type: string
+        trackingNumber:
+          type: ["string", "null"]
+        address:
+          $ref: "#/components/schemas/Address"
+        timeline:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderTimelineEvent"
+        createdAt:
+          type: string
+      required:
+        - id
+        - status
+        - statusLabel
+        - items
+        - subtotal
+        - shippingCost
+        - discountAmount
+        - total
+        - paymentMethod
+        - timeline
+        - createdAt
+
+    OrderTimelineEvent:
+      type: object
+      properties:
+        status:
+          type: string
+        label:
+          type: string
+        timestamp:
+          type: ["string", "null"]
+        completed:
+          type: boolean
+      required:
+        - status
+        - label
+        - completed
+
+    OrderListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerOrder"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - items
+        - total
+        - page
+        - totalPages
+
+    CreateOrderRequest:
+      type: object
+      properties:
+        addressId:
+          type: integer
+        paymentMethod:
+          type: string
+        couponCode:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - addressId
+        - paymentMethod
+
+    # ─── COUPONS ──────────────────────────────────────────────────────────────
+    Coupon:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        type:
+          type: string
+          enum: [percentage, fixed]
+        value:
+          type: number
+        minOrderAmount:
+          type: ["number", "null"]
+        maxUsage:
+          type: ["integer", "null"]
+        usageCount:
+          type: integer
+        expiresAt:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+      required:
+        - id
+        - code
+        - type
+        - value
+        - usageCount
+        - isActive
+
+    CouponRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        type:
+          type: string
+          enum: [percentage, fixed]
+        value:
+          type: number
+        minOrderAmount:
+          type: ["number", "null"]
+        maxUsage:
+          type: ["integer", "null"]
+        expiresAt:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+      required:
+        - code
+        - type
+        - value
+
+    CouponValidateRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        orderAmount:
+          type: number
+      required:
+        - code
+        - orderAmount
+
+    CouponValidateResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        discountAmount:
+          type: ["number", "null"]
+        message:
+          type: ["string", "null"]
+      required:
+        - valid
+
+    # ─── SHIPPING ─────────────────────────────────────────────────────────────
+    ShippingZone:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        countries:
+          type: array
+          items:
+            type: string
+        deliveryDaysMin:
+          type: integer
+        deliveryDaysMax:
+          type: integer
+        shippingCost:
+          type: number
+        freeShippingThreshold:
+          type: ["number", "null"]
+      required:
+        - id
+        - name
+        - countries
+        - deliveryDaysMin
+        - deliveryDaysMax
+        - shippingCost
+
+    ShippingZoneRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        countries:
+          type: array
+          items:
+            type: string
+        deliveryDaysMin:
+          type: integer
+        deliveryDaysMax:
+          type: integer
+        shippingCost:
+          type: number
+        freeShippingThreshold:
+          type: ["number", "null"]
+      required:
+        - name
+        - countries
+        - deliveryDaysMin
+        - deliveryDaysMax
+        - shippingCost
+
+    # ─── BANNERS ──────────────────────────────────────────────────────────────
+    Banner:
+      type: object
+      properties:
+        id:
+          type: integer
+        imageUrl:
+          type: string
+        linkType:
+          type: ["string", "null"]
+          enum: [product, category, url, null]
+        linkValue:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+      required:
+        - id
+        - imageUrl
+        - sortOrder
+        - isActive
+
+    BannerRequest:
+      type: object
+      properties:
+        imageUrl:
+          type: string
+        linkType:
+          type: ["string", "null"]
+          enum: [product, category, url, null]
+        linkValue:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+      required:
+        - imageUrl
+
+    # ─── APP SECTIONS ─────────────────────────────────────────────────────────
+    AppSection:
+      type: object
+      properties:
+        key:
+          type: string
+          enum: [flash_sale, new_arrivals, best_sellers, trending, featured]
+        label:
+          type: string
+        isVisible:
+          type: boolean
+        sortOrder:
+          type: integer
+        productLimit:
+          type: integer
+      required:
+        - key
+        - label
+        - isVisible
+        - sortOrder
+        - productLimit
+
+    # ─── ADMIN PRODUCTS ───────────────────────────────────────────────────────
+    AdminProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [dropship, own]
+        title:
+          type: string
+        customTitle:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        images:
+          type: array
+          items:
+            type: string
+        cloudinaryUrls:
+          type: array
+          items:
+            type: string
+        price:
+          type: number
+        salePrice:
+          type: ["number", "null"]
+        alidropshipCost:
+          type: ["number", "null"]
+        profitMargin:
+          type: ["number", "null"]
+        stockQty:
+          type: integer
+        inStock:
+          type: boolean
+        categoryId:
+          type: ["integer", "null"]
+        isFeatured:
+          type: boolean
+        isNewArrival:
+          type: boolean
+        isBestSeller:
+          type: boolean
+        isTrending:
+          type: boolean
+        isVisible:
+          type: boolean
+        deliveryText:
+          type: ["string", "null"]
+        lastSyncedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - type
+        - title
+        - price
+        - stockQty
+        - inStock
+        - isFeatured
+        - isNewArrival
+        - isBestSeller
+        - isTrending
+        - isVisible
+        - images
+        - cloudinaryUrls
+        - createdAt
+
+    AdminProductListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminProduct"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - items
+        - total
+        - page
+        - totalPages
+
+    AdminCreateProductRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        images:
+          type: array
+          items:
+            type: string
+        price:
+          type: number
+        salePrice:
+          type: ["number", "null"]
+        stockQty:
+          type: integer
+        categoryId:
+          type: ["integer", "null"]
+        isFeatured:
+          type: boolean
+        isNewArrival:
+          type: boolean
+        isBestSeller:
+          type: boolean
+        deliveryText:
+          type: ["string", "null"]
+      required:
+        - title
+        - price
+        - stockQty
+
+    AdminUpdateProductRequest:
+      type: object
+      properties:
+        customTitle:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        price:
+          type: ["number", "null"]
+        salePrice:
+          type: ["number", "null"]
+        stockQty:
+          type: ["integer", "null"]
+        categoryId:
+          type: ["integer", "null"]
+        isFeatured:
+          type: ["boolean", "null"]
+        isNewArrival:
+          type: ["boolean", "null"]
+        isBestSeller:
+          type: ["boolean", "null"]
+        isTrending:
+          type: ["boolean", "null"]
+        isVisible:
+          type: ["boolean", "null"]
+        deliveryText:
+          type: ["string", "null"]
+
+    MarginRuleRequest:
+      type: object
+      properties:
+        marginPercent:
+          type: number
+        roundingStrategy:
+          type: string
+          enum: [nearest_99, nearest_49, none]
+      required:
+        - marginPercent
+        - roundingStrategy
+
+    # ─── ADMIN DASHBOARD ──────────────────────────────────────────────────────
+    AdminDashboard:
+      type: object
+      properties:
+        totalRevenueToday:
+          type: number
+        totalRevenueWeek:
+          type: number
+        totalRevenueMonth:
+          type: number
+        totalProfitMonth:
+          type: number
+        ordersToday:
+          type: integer
+        ordersWeek:
+          type: integer
+        ordersMonth:
+          type: integer
+        pendingOrders:
+          type: integer
+        dropshipOrdersMonth:
+          type: integer
+        ownStockOrdersMonth:
+          type: integer
+        newCustomersWeek:
+          type: integer
+        totalCustomers:
+          type: integer
+        abandonedCartsCount:
+          type: integer
+        lowStockCount:
+          type: integer
+        pendingPickPackCount:
+          type: integer
+        topProducts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopProduct"
+        syncStatus:
+          $ref: "#/components/schemas/SyncStatus"
+      required:
+        - totalRevenueToday
+        - totalRevenueWeek
+        - totalRevenueMonth
+        - totalProfitMonth
+        - ordersToday
+        - ordersWeek
+        - ordersMonth
+        - pendingOrders
+        - dropshipOrdersMonth
+        - ownStockOrdersMonth
+        - newCustomersWeek
+        - totalCustomers
+        - abandonedCartsCount
+        - lowStockCount
+        - pendingPickPackCount
+        - topProducts
+        - syncStatus
+
+    TopProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        totalSold:
+          type: integer
+        revenue:
+          type: number
+      required:
+        - id
+        - title
+        - totalSold
+        - revenue
+
+    RevenueDataPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        revenue:
+          type: number
+        profit:
+          type: number
+        orders:
+          type: integer
+      required:
+        - date
+        - revenue
+        - profit
+        - orders
+
+    # ─── ADMIN ORDERS ─────────────────────────────────────────────────────────
+    AdminOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: integer
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        status:
+          type: string
+        type:
+          type: string
+          enum: [dropship, own, mixed]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        subtotal:
+          type: number
+        shippingCost:
+          type: number
+        discountAmount:
+          type: number
+        total:
+          type: number
+        profit:
+          type: ["number", "null"]
+        paymentMethod:
+          type: string
+        trackingNumber:
+          type: ["string", "null"]
+        address:
+          $ref: "#/components/schemas/Address"
+        woocommerceOrderId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - customerId
+        - customerName
+        - customerEmail
+        - status
+        - type
+        - items
+        - subtotal
+        - shippingCost
+        - discountAmount
+        - total
+        - paymentMethod
+        - createdAt
+
+    AdminOrderListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminOrder"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - items
+        - total
+        - page
+        - totalPages
+
+    UpdateOrderStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [placed, confirmed, processing, packed, shipped, delivered, cancelled]
+        trackingNumber:
+          type: ["string", "null"]
+        courierName:
+          type: ["string", "null"]
+      required:
+        - status
+
+    # ─── ADMIN CUSTOMERS ──────────────────────────────────────────────────────
+    AdminCustomer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        totalOrders:
+          type: integer
+        totalSpent:
+          type: number
+        isBlocked:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - totalOrders
+        - totalSpent
+        - isBlocked
+        - createdAt
+
+    AdminCustomerListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminCustomer"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - items
+        - total
+        - page
+        - totalPages
+
+    BlockRequest:
+      type: object
+      properties:
+        isBlocked:
+          type: boolean
+      required:
+        - isBlocked
+
+    # ─── PUSH NOTIFICATIONS ───────────────────────────────────────────────────
+    SendNotificationRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+        segment:
+          type: string
+          enum: [all, cart_abandoners, new_users, repeat_buyers]
+        scheduledAt:
+          type: ["string", "null"]
+      required:
+        - title
+        - body
+        - segment
+
+    NotificationResult:
+      type: object
+      properties:
+        sent:
+          type: integer
+        failed:
+          type: integer
+        message:
+          type: string
+      required:
+        - sent
+        - failed
+        - message
+
+    PushNotification:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        body:
+          type: string
+        segment:
+          type: string
+        sentCount:
+          type: integer
+        failedCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - body
+        - segment
+        - sentCount
+        - failedCount
+        - createdAt
+
+    # ─── SYNC ─────────────────────────────────────────────────────────────────
+    SyncStatus:
+      type: object
+      properties:
+        lastProductSync:
+          type: ["string", "null"]
+        lastPriceSync:
+          type: ["string", "null"]
+        lastOrderSync:
+          type: ["string", "null"]
+        lastExchangeRateSync:
+          type: ["string", "null"]
+        isRunning:
+          type: boolean
+        productCount:
+          type: integer
+        syncErrors:
+          type: integer
+      required:
+        - isRunning
+        - productCount
+        - syncErrors
+
+    SyncLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [products, prices, stock, orders, exchange_rates]
+        status:
+          type: string
+          enum: [success, error, partial]
+        message:
+          type: ["string", "null"]
+        productsUpdated:
+          type: integer
+        errorsCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - type
+        - status
+        - productsUpdated
+        - errorsCount
+        - createdAt
+
+    WordpressConfig:
+      type: object
+      properties:
+        siteUrl:
+          type: string
+        consumerKey:
+          type: string
+        consumerSecret:
+          type: string
+        syncIntervalHours:
+          type: integer
+      required:
+        - siteUrl
+        - consumerKey
+        - consumerSecret
+        - syncIntervalHours
+
+    # ─── PAYMENT GATEWAYS ─────────────────────────────────────────────────────
+    PaymentGatewayConfig:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        countries:
+          type: array
+          items:
+            type: string
+        isEnabled:
+          type: boolean
+        sortOrder:
+          type: integer
+      required:
+        - id
+        - name
+        - countries
+        - isEnabled
+        - sortOrder
+
+    # ─── STATUS REWRITES ──────────────────────────────────────────────────────
+    StatusRewrite:
+      type: object
+      properties:
+        id:
+          type: integer
+        supplierStatus:
+          type: string
+        brandedStatus:
+          type: string
+        sortOrder:
+          type: integer
+      required:
+        - id
+        - supplierStatus
+        - brandedStatus
+        - sortOrder

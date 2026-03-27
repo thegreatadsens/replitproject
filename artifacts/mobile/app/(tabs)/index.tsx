@@ -1,0 +1,204 @@
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl, Platform } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useGetRemoteConfig, useListProducts, useListCategories,
+  useGetWishlist, useAddToWishlist, useRemoveFromWishlist, getGetWishlistQueryKey,
+} from '@workspace/api-client-react';
+import type { AppSection } from '@workspace/api-client-react';
+import { BannerCarousel } from '@/components/BannerCarousel';
+import { ProductCard } from '@/components/ProductCard';
+import { SkeletonCard, SkeletonBanner } from '@/components/SkeletonCard';
+import { C, TAB_BAR_HEIGHT, WEB_TOP_INSET } from '@/constants/colors';
+import { useGeo } from '@/context/GeoContext';
+import { useAuth } from '@/context/AuthContext';
+
+const CARD_GAP = 12;
+
+function SectionRow({ section }: { section: AppSection }) {
+  const { currency } = useGeo();
+  const { isAuthenticated } = useAuth();
+  const qc = useQueryClient();
+  const { data: wishlistData } = useGetWishlist({ query: { enabled: isAuthenticated } });
+  const wishlistIds = new Set((wishlistData ?? []).map(p => p.id));
+  const addWish = useAddToWishlist();
+  const removeWish = useRemoveFromWishlist();
+
+  const sectionMap: Record<string, Record<string, unknown>> = {
+    flash_sale: { sortBy: 'discount', onSale: true },
+    new_arrivals: { section: 'new_arrivals', sortBy: 'newest' },
+    best_sellers: { section: 'best_sellers', sortBy: 'popularity' },
+    trending: { section: 'trending', sortBy: 'popularity' },
+    featured: { section: 'featured', featured: true },
+  };
+
+  const queryParams = sectionMap[section.key] ?? { sortBy: 'newest' };
+  const { data, isLoading } = useListProducts({ limit: section.productLimit, ...queryParams } as any);
+
+  const toggleWish = (productId: number) => {
+    if (!isAuthenticated) { router.push('/auth/login'); return; }
+    if (wishlistIds.has(productId)) {
+      removeWish.mutate({ productId }, { onSuccess: () => qc.invalidateQueries({ queryKey: getGetWishlistQueryKey() }) });
+    } else {
+      addWish.mutate({ data: { productId } }, { onSuccess: () => qc.invalidateQueries({ queryKey: getGetWishlistQueryKey() }) });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <View>
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionTitleSkel} />
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizScroll}>
+          {[1, 2, 3].map(i => (
+            <View key={i} style={{ width: 160, marginRight: CARD_GAP }}>
+              <SkeletonCard />
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+    );
+  }
+
+  const items = data?.items ?? [];
+  if (items.length === 0) return null;
+
+  return (
+    <View>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>{section.label}</Text>
+        <Pressable onPress={() => router.push({ pathname: '/browse', params: { sort: sortMap[section.key] ?? '' } })}>
+          <Text style={styles.seeAll}>See All</Text>
+        </Pressable>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizScroll}>
+        {items.map(product => (
+          <View key={product.id} style={{ width: 160, marginRight: CARD_GAP }}>
+            <ProductCard
+              product={product}
+              currency={currency}
+              isWishlisted={wishlistIds.has(product.id)}
+              onPress={() => router.push(`/product/${product.id}`)}
+              onWishlistToggle={() => toggleWish(product.id)}
+            />
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function CategoryRow() {
+  const { data: categories, isLoading } = useListCategories();
+
+  const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
+    default: 'grid',
+    Phones: 'smartphone',
+    Cases: 'shield',
+    Chargers: 'zap',
+    Earphones: 'headphones',
+    Cables: 'link',
+    'Screen Guards': 'monitor',
+    Accessories: 'package',
+  };
+
+  const visibleCats = (categories ?? []).filter(c => c.isVisible).slice(0, 8);
+
+  return (
+    <View style={styles.categorySection}>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Categories</Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+        {visibleCats.map(cat => (
+          <Pressable key={cat.id} onPress={() => router.push(`/category/${cat.id}`)} style={styles.catItem}>
+            <View style={[styles.catIcon, cat.color ? { backgroundColor: cat.color + '20', borderColor: cat.color + '40' } : {}]}>
+              <Feather name={ICONS[cat.name] ?? ICONS.default} size={20} color={cat.color ?? C.primary} />
+            </View>
+            <Text style={styles.catName} numberOfLines={1}>{cat.name}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
+  const isWeb = Platform.OS === 'web';
+  const topPad = isWeb ? WEB_TOP_INSET : insets.top;
+  const bottomPad = TAB_BAR_HEIGHT;
+  const [refreshing, setRefreshing] = React.useState(false);
+  const qc = useQueryClient();
+
+  const { data: config, isLoading: configLoading, refetch: refetchConfig } = useGetRemoteConfig({
+    query: { refetchInterval: 60000 },
+  });
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refetchConfig();
+    qc.invalidateQueries();
+    setRefreshing(false);
+  };
+
+  const visibleSections = (config?.sections ?? [])
+    .filter(s => s.isVisible)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  return (
+    <View style={[styles.container, { paddingTop: topPad }]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.storeName}>{config?.store?.name ?? 'MobiShop'}</Text>
+          <Text style={styles.tagline}>{config?.store?.tagline ?? 'Phones & Accessories'}</Text>
+        </View>
+        <Pressable onPress={() => router.push('/browse')} style={styles.searchBtn}>
+          <Feather name="search" size={22} color={C.text} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: bottomPad + 16 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} />}
+      >
+        {/* Banners */}
+        {configLoading ? <SkeletonBanner /> : <BannerCarousel banners={config?.banners ?? []} />}
+
+        {/* Categories */}
+        <CategoryRow />
+
+        {/* Sections from remote config */}
+        {visibleSections.map(section => (
+          <View key={section.key} style={styles.sectionWrap}>
+            <SectionRow section={section} />
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: C.bg },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12 },
+  storeName: { color: C.text, fontSize: 22, fontFamily: 'Inter_700Bold' },
+  tagline: { color: C.textSecondary, fontSize: 12, fontFamily: 'Inter_400Regular', marginTop: 1 },
+  searchBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.bgElevated, justifyContent: 'center', alignItems: 'center' },
+  categorySection: { marginTop: 20 },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 12 },
+  sectionTitle: { color: C.text, fontSize: 17, fontFamily: 'Inter_700Bold' },
+  sectionTitleSkel: { height: 17, width: 120, backgroundColor: C.bgElevated, borderRadius: 4 },
+  seeAll: { color: C.primary, fontSize: 13, fontFamily: 'Inter_500Medium' },
+  horizScroll: { paddingHorizontal: 16 },
+  sectionWrap: { marginTop: 24 },
+  catItem: { alignItems: 'center', gap: 6, width: 64 },
+  catIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.bgCard, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: C.border },
+  catName: { color: C.textSecondary, fontSize: 11, fontFamily: 'Inter_500Medium', textAlign: 'center' },
+});

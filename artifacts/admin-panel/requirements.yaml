@@ -1,0 +1,22 @@
+packages:
+  "recharts": "For rendering dashboard charts (revenue, profit)"
+  "framer-motion": "For page transitions and premium micro-interactions"
+  "date-fns": "For formatting timestamps in orders and logs"
+  "react-hook-form": "For complex forms in products and settings"
+  "@hookform/resolvers": "For Zod validation with react-hook-form"
+  "lucide-react": "For UI icons across the admin panel"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to merge tailwind classes without style conflicts"
+
+images:
+  - path: "artifacts/admin-panel/public/images/auth-bg.png"
+    description: "Abstract 3D geometric shapes in deep space dark gray and electric cyan, studio lighting, premium enterprise aesthetic, very dark"
+    aspect_ratio: "16:9"
+  - path: "artifacts/admin-panel/public/images/empty-state.png"
+    description: "Minimalist glowing holographic box on dark background, representing an empty database or missing items"
+    aspect_ratio: "1:1"
+
+notes:
+  - Using generated hooks from @workspace/api-client-react
+  - Admin token stored in localStorage as 'admin_token'
+  - All API requests use the token via a custom interceptor or options wrapper

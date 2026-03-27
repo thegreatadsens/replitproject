@@ -1,0 +1,206 @@
+import { useState, useEffect } from "react";
+import { useAdminGetConfig, useAdminUpdateConfig, useAdminListSections, useAdminUpdateSections, getAdminGetConfigQueryKey, getAdminListSectionsQueryKey } from "@workspace/api-client-react";
+import { getAuthRequestOptions } from "@/lib/utils";
+import { LoadingState } from "@/components/ui/LoadingState";
+import { Store, Save, ToggleLeft, ToggleRight, RefreshCw, Globe, Smartphone } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+
+type Section = { key: string; label: string; isVisible: boolean; productLimit: number; sortOrder: number };
+
+export default function Settings() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const reqOpts = getAuthRequestOptions();
+
+  const { data: config, isLoading: configLoading } = useAdminGetConfig({ request: reqOpts });
+  const { data: sectionsData, isLoading: sectionsLoading } = useAdminListSections({ request: reqOpts });
+  const updateConfig = useAdminUpdateConfig({ request: reqOpts, mutation: { onSuccess: () => qc.invalidateQueries({ queryKey: getAdminGetConfigQueryKey() }) } });
+  const updateSections = useAdminUpdateSections({ request: reqOpts, mutation: { onSuccess: () => qc.invalidateQueries({ queryKey: getAdminListSectionsQueryKey() }) } });
+
+  const [storeName, setStoreName] = useState('');
+  const [tagline, setTagline] = useState('');
+  const [supportEmail, setSupportEmail] = useState('');
+  const [supportPhone, setSupportPhone] = useState('');
+  const [sections, setSections] = useState<Section[]>([]);
+  const [storeChanged, setStoreChanged] = useState(false);
+  const [sectionsChanged, setSectionsChanged] = useState(false);
+
+  useEffect(() => {
+    if (config) {
+      setStoreName((config as any).store?.name ?? '');
+      setTagline((config as any).store?.tagline ?? '');
+      setSupportEmail((config as any).store?.supportEmail ?? '');
+      setSupportPhone((config as any).store?.supportPhone ?? '');
+    }
+  }, [config]);
+
+  useEffect(() => {
+    if (sectionsData) setSections(sectionsData as Section[]);
+  }, [sectionsData]);
+
+  const saveStore = () => {
+    updateConfig.mutate({ data: { store: { name: storeName, tagline, supportEmail, supportPhone } } as any }, {
+      onSuccess: () => { setStoreChanged(false); toast({ title: 'Store settings saved!' }); },
+    });
+  };
+
+  const saveSections = () => {
+    updateSections.mutate({ data: sections }, {
+      onSuccess: () => { setSectionsChanged(false); toast({ title: 'Home sections updated!' }); },
+    });
+  };
+
+  const toggleSection = (key: string) => {
+    setSections(prev => prev.map(s => s.key === key ? { ...s, isVisible: !s.isVisible } : s));
+    setSectionsChanged(true);
+  };
+
+  const updateSectionLimit = (key: string, limit: number) => {
+    setSections(prev => prev.map(s => s.key === key ? { ...s, productLimit: limit } : s));
+    setSectionsChanged(true);
+  };
+
+  const isLoading = configLoading || sectionsLoading;
+
+  if (isLoading) return <div className="bg-card border border-border rounded-2xl"><LoadingState /></div>;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-white">Store Settings</h1>
+        <p className="text-muted-foreground text-sm mt-1">Configure your store information and mobile app appearance</p>
+      </div>
+
+      {/* Store Info */}
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+        <div className="flex justify-between items-center">
+          <h3 className="text-white font-semibold flex items-center gap-2">
+            <Store className="w-4 h-4 text-primary" /> Store Information
+          </h3>
+          {storeChanged && (
+            <button
+              onClick={saveStore}
+              disabled={updateConfig.isPending}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium flex items-center gap-2 shadow-lg shadow-primary/20 disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" /> {updateConfig.isPending ? 'Saving...' : 'Save'}
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Store Name</label>
+            <input
+              type="text"
+              value={storeName}
+              onChange={e => { setStoreName(e.target.value); setStoreChanged(true); }}
+              className="w-full bg-background border border-border rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Tagline</label>
+            <input
+              type="text"
+              value={tagline}
+              onChange={e => { setTagline(e.target.value); setStoreChanged(true); }}
+              className="w-full bg-background border border-border rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Support Email</label>
+            <input
+              type="email"
+              value={supportEmail}
+              onChange={e => { setSupportEmail(e.target.value); setStoreChanged(true); }}
+              className="w-full bg-background border border-border rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Support Phone</label>
+            <input
+              type="tel"
+              value={supportPhone}
+              onChange={e => { setSupportPhone(e.target.value); setStoreChanged(true); }}
+              className="w-full bg-background border border-border rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-primary"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Home Sections */}
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+        <div className="flex justify-between items-center">
+          <div>
+            <h3 className="text-white font-semibold flex items-center gap-2">
+              <Smartphone className="w-4 h-4 text-primary" /> Home Screen Sections
+            </h3>
+            <p className="text-muted-foreground text-xs mt-0.5">Control what sections appear on the mobile app home screen</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-muted-foreground flex items-center gap-1">
+              <RefreshCw className="w-3 h-3" /> Live in 60s
+            </span>
+            {sectionsChanged && (
+              <button
+                onClick={saveSections}
+                disabled={updateSections.isPending}
+                className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium flex items-center gap-2 shadow-lg shadow-primary/20 disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" /> {updateSections.isPending ? 'Saving...' : 'Save'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          {sections.map(section => (
+            <div key={section.key} className={`flex items-center justify-between p-4 rounded-xl border transition-all ${section.isVisible ? 'border-border bg-background/30' : 'border-border/50 opacity-60'}`}>
+              <div className="flex items-center gap-3">
+                <button onClick={() => toggleSection(section.key)} className="transition-colors">
+                  {section.isVisible
+                    ? <ToggleRight className="w-6 h-6 text-primary" />
+                    : <ToggleLeft className="w-6 h-6 text-muted-foreground" />}
+                </button>
+                <div>
+                  <p className="text-white text-sm font-medium">{section.label}</p>
+                  <p className="text-muted-foreground text-xs capitalize">{section.key.replace('_', ' ')}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-muted-foreground">Products:</label>
+                <select
+                  value={section.productLimit}
+                  onChange={e => updateSectionLimit(section.key, parseInt(e.target.value))}
+                  className="bg-card border border-border text-white rounded-lg px-2 py-1 text-xs focus:outline-none"
+                >
+                  {[4, 6, 8, 10, 12].map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Platform Info */}
+      <div className="bg-card border border-border rounded-2xl p-5">
+        <h3 className="text-white font-semibold flex items-center gap-2 mb-4">
+          <Globe className="w-4 h-4 text-primary" /> Platform Information
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {[
+            { label: 'Admin Panel', value: 'MobiShop v1.0', status: 'live' },
+            { label: 'Mobile App', value: 'Expo / React Native', status: 'live' },
+            { label: 'Remote Config', value: 'Refresh: 60s', status: 'live' },
+          ].map(item => (
+            <div key={item.label} className="bg-background border border-border rounded-xl p-4">
+              <p className="text-muted-foreground text-xs">{item.label}</p>
+              <p className="text-white font-medium mt-1">{item.value}</p>
+              <span className="mt-2 inline-block text-xs bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded-full">{item.status}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

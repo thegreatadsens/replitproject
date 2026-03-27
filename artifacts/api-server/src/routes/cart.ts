@@ -87,10 +87,15 @@ router.put("/cart/items/:id", requireAuth, async (req, res): Promise<void> => {
   const parsed = UpdateCartItemBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
 
+  const [cart] = await db.select().from(cartTable).where(eq(cartTable.userId, userId)).limit(1);
+  if (!cart) { res.status(404).json({ error: "Cart not found" }); return; }
+  const [item] = await db.select().from(cartItemsTable).where(and(eq(cartItemsTable.id, id), eq(cartItemsTable.cartId, cart.id))).limit(1);
+  if (!item) { res.status(404).json({ error: "Cart item not found" }); return; }
+
   if (parsed.data.quantity <= 0) {
-    await db.delete(cartItemsTable).where(eq(cartItemsTable.id, id));
+    await db.delete(cartItemsTable).where(and(eq(cartItemsTable.id, id), eq(cartItemsTable.cartId, cart.id)));
   } else {
-    await db.update(cartItemsTable).set({ quantity: parsed.data.quantity }).where(eq(cartItemsTable.id, id));
+    await db.update(cartItemsTable).set({ quantity: parsed.data.quantity }).where(and(eq(cartItemsTable.id, id), eq(cartItemsTable.cartId, cart.id)));
   }
 
   res.json(await buildCartResponse(userId));
@@ -100,7 +105,11 @@ router.delete("/cart/items/:id", requireAuth, async (req, res): Promise<void> =>
   const userId = (req as any).user.userId;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = parseInt(raw, 10);
-  await db.delete(cartItemsTable).where(eq(cartItemsTable.id, id));
+  const [cart] = await db.select().from(cartTable).where(eq(cartTable.userId, userId)).limit(1);
+  if (!cart) { res.status(404).json({ error: "Cart not found" }); return; }
+  const [item] = await db.select().from(cartItemsTable).where(and(eq(cartItemsTable.id, id), eq(cartItemsTable.cartId, cart.id))).limit(1);
+  if (!item) { res.status(404).json({ error: "Cart item not found" }); return; }
+  await db.delete(cartItemsTable).where(and(eq(cartItemsTable.id, id), eq(cartItemsTable.cartId, cart.id)));
   res.json(await buildCartResponse(userId));
 });
 

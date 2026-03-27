@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, FlatList, TextInput, Pressable, ScrollView, Platform, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TextInput, Pressable, ScrollView, Platform, RefreshControl, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,8 +24,10 @@ const SORTS = [
 
 export default function BrowseScreen() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const isWeb = Platform.OS === 'web';
   const topPad = isWeb ? WEB_TOP_INSET : insets.top;
+  const numColumns = width >= 768 ? 3 : 2;
   const { currency } = useGeo();
   const { isAuthenticated } = useAuth();
   const qc = useQueryClient();
@@ -161,7 +163,8 @@ export default function BrowseScreen() {
         <FlatList
           data={displayItems}
           keyExtractor={item => String(item.id)}
-          numColumns={2}
+          numColumns={numColumns}
+          key={numColumns}
           contentContainerStyle={[styles.flatContent, { paddingBottom: TAB_BAR_HEIGHT + 16 }]}
           columnWrapperStyle={styles.row}
           showsVerticalScrollIndicator={false}

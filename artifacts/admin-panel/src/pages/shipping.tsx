@@ -49,12 +49,13 @@ export default function Shipping() {
 
   const handleSubmit = () => {
     if (!form.name) return;
+    const payload = { name: form.name, countries: form.countries ?? [], deliveryDaysMin: form.deliveryDaysMin ?? 3, deliveryDaysMax: form.deliveryDaysMax ?? 7, shippingCost: form.shippingCost ?? 0, freeShippingThreshold: form.freeShippingThreshold ?? undefined };
     if (editingId !== null) {
-      updateZone.mutate({ id: editingId, data: { name: form.name, countries: form.countries, deliveryDaysMin: form.deliveryDaysMin, deliveryDaysMax: form.deliveryDaysMax, shippingCost: form.shippingCost, freeShippingThreshold: form.freeShippingThreshold ?? undefined } }, {
+      updateZone.mutate({ id: editingId, data: payload }, {
         onSuccess: () => { setEditingId(null); setShowForm(false); setForm(BLANK); toast({ title: 'Shipping zone updated' }); },
       });
     } else {
-      createZone.mutate({ data: { name: form.name, countries: form.countries, deliveryDaysMin: form.deliveryDaysMin, deliveryDaysMax: form.deliveryDaysMax, shippingCost: form.shippingCost, freeShippingThreshold: form.freeShippingThreshold ?? undefined } }, {
+      createZone.mutate({ data: payload }, {
         onSuccess: () => { setShowForm(false); setForm(BLANK); toast({ title: 'Shipping zone created' }); },
       });
     }

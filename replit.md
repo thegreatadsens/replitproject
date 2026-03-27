@@ -74,3 +74,17 @@ pnpm --filter @workspace/api-client-react run codegen
 - Primary/accent: `#FF6B35` (orange)
 - Tab bar height: 84px (web), auto on native
 - Remote config refresh: 60,000ms
+
+### Security
+- Address delete: ownership verified (AND userId = req.user.id) before delete
+- Cart item update/delete: verifies cart item belongs to user's cart before mutation
+- Admin routes: all protected by requireAdmin middleware (role check)
+
+### Responsiveness
+- ProductCard uses `useWindowDimensions()` for dynamic card width (no static Dimensions.get)
+- Browse FlatList uses adaptive numColumns: 2 on mobile (<768px), 3 on tablet (≥768px)
+- FlatList key changes with numColumns to force proper re-render on resize
+
+### Geo Detection
+- `/api/config/geo` calls ip-api.com with 2s timeout; falls back to 'PK' on local IPs or errors
+- Mobile app GeoContext: 1-hour stale time for geo data (avoids repeated lookups)

@@ -5,8 +5,19 @@ import { eq } from "drizzle-orm";
 
 const router: IRouter = Router();
 
-function detectCountryFromIp(_ip: string): string {
-  return "PK";
+async function detectCountryFromIp(ip: string): Promise<string> {
+  const isLocal = !ip || ip === "127.0.0.1" || ip === "::1" || ip.startsWith("192.168.") || ip.startsWith("10.") || ip.startsWith("::ffff:127.");
+  if (isLocal) return "PK";
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2000);
+    const response = await fetch(`http://ip-api.com/json/${ip}?fields=countryCode`, { signal: controller.signal });
+    clearTimeout(timer);
+    const json = await response.json() as { countryCode?: string };
+    return json.countryCode ?? "PK";
+  } catch {
+    return "PK";
+  }
 }
 
 router.get("/config", async (_req, res): Promise<void> => {
@@ -46,7 +57,7 @@ router.get("/config", async (_req, res): Promise<void> => {
 
 router.get("/config/geo", async (req, res): Promise<void> => {
   const ip = (req.headers["x-forwarded-for"] as string || req.socket.remoteAddress || "").split(",")[0].trim();
-  const countryCode = detectCountryFromIp(ip);
+  const countryCode = await detectCountryFromIp(ip);
 
   const zones = await db.select().from(shippingZonesTable);
   const gateways = await db.select().from(paymentGatewaysTable).where(eq(paymentGatewaysTable.isEnabled, true));

@@ -54,7 +54,7 @@ export default function Categories() {
   };
 
   const toggleVisibility = (cat: Category) => {
-    updateCat.mutate({ id: cat.id, data: { isVisible: !cat.isVisible } });
+    updateCat.mutate({ id: cat.id, data: { name: cat.name, iconUrl: cat.iconUrl ?? undefined, color: cat.color ?? undefined, sortOrder: cat.sortOrder, isVisible: !cat.isVisible } });
   };
 
   return (

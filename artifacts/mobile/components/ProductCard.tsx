@@ -1,12 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable, Image, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Image, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { C, formatPrice } from '@/constants/colors';
 import type { ProductCard as ProductCardType } from '@workspace/api-client-react';
-
-const { width } = Dimensions.get('window');
-const CARD_WIDTH = (width - 48) / 2;
 
 interface Props {
   product: ProductCardType;
@@ -17,6 +14,10 @@ interface Props {
 }
 
 export function ProductCard({ product, currency = 'PKR', isWishlisted = false, onPress, onWishlistToggle }: Props) {
+  const { width } = useWindowDimensions();
+  const numCols = width >= 768 ? 3 : 2;
+  const CARD_WIDTH = (width - 16 * (numCols + 1)) / numCols;
+
   const displayPrice = product.salePrice ?? product.price;
   const hasDiscount = !!product.salePrice && product.salePrice < product.price;
 
@@ -26,7 +27,7 @@ export function ProductCard({ product, currency = 'PKR', isWishlisted = false, o
   };
 
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.container, pressed && styles.pressed]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.container, { width: CARD_WIDTH }, pressed && styles.pressed]}>
       <View style={styles.imageWrap}>
         {product.imageUrl ? (
           <Image source={{ uri: product.imageUrl }} style={styles.image} resizeMode="cover" />
@@ -66,12 +67,12 @@ export function ProductCard({ product, currency = 'PKR', isWishlisted = false, o
 
 const styles = StyleSheet.create({
   container: {
-    width: CARD_WIDTH,
     backgroundColor: C.bgCard,
     borderRadius: 12,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: C.border,
+    margin: 6,
   },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   imageWrap: { position: 'relative', width: '100%', aspectRatio: 1 },

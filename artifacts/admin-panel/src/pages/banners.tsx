@@ -47,7 +47,7 @@ export default function Banners() {
   };
 
   const toggleActive = (b: Banner) => {
-    updateBanner.mutate({ id: b.id, data: { isActive: !b.isActive } }, { onSuccess: () => qc.invalidateQueries({ queryKey }) });
+    updateBanner.mutate({ id: b.id, data: { imageUrl: b.imageUrl, linkType: (b.linkType || 'none') as any, linkValue: b.linkValue ?? undefined, sortOrder: b.sortOrder, isActive: !b.isActive } }, { onSuccess: () => qc.invalidateQueries({ queryKey }) });
   };
 
   const handleDelete = (id: number) => {

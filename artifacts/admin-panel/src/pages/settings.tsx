@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react";
 import { useAdminGetConfig, useAdminUpdateConfig, useAdminListSections, useAdminUpdateSections, getAdminGetConfigQueryKey, getAdminListSectionsQueryKey } from "@workspace/api-client-react";
+import type { AppSection } from "@workspace/api-client-react";
 import { getAuthRequestOptions } from "@/lib/utils";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Store, Save, ToggleLeft, ToggleRight, RefreshCw, Globe, Smartphone } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-
-type Section = { key: string; label: string; isVisible: boolean; productLimit: number; sortOrder: number };
 
 export default function Settings() {
   const qc = useQueryClient();
@@ -22,7 +21,7 @@ export default function Settings() {
   const [tagline, setTagline] = useState('');
   const [supportEmail, setSupportEmail] = useState('');
   const [supportPhone, setSupportPhone] = useState('');
-  const [sections, setSections] = useState<Section[]>([]);
+  const [sections, setSections] = useState<AppSection[]>([]);
   const [storeChanged, setStoreChanged] = useState(false);
   const [sectionsChanged, setSectionsChanged] = useState(false);
 
@@ -36,7 +35,7 @@ export default function Settings() {
   }, [config]);
 
   useEffect(() => {
-    if (sectionsData) setSections(sectionsData as Section[]);
+    if (sectionsData) setSections(sectionsData as AppSection[]);
   }, [sectionsData]);
 
   const saveStore = () => {

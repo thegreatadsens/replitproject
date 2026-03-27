@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import bcrypt from "bcryptjs";
 import { db } from "@workspace/db";
 import { usersTable, addressesTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { signToken, requireAuth } from "../lib/auth";
 import {
   RegisterCustomerBody,
@@ -156,7 +156,9 @@ router.delete("/auth/addresses/:id", requireAuth, async (req, res): Promise<void
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = parseInt(raw, 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
-  await db.delete(addressesTable).where(eq(addressesTable.id, id));
+  const [addr] = await db.select().from(addressesTable).where(and(eq(addressesTable.id, id), eq(addressesTable.userId, userId))).limit(1);
+  if (!addr) { res.status(404).json({ error: "Address not found" }); return; }
+  await db.delete(addressesTable).where(and(eq(addressesTable.id, id), eq(addressesTable.userId, userId)));
   res.sendStatus(204);
 });
 

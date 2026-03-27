@@ -43,7 +43,7 @@ export default function SyncPage() {
               </div>
             </div>
             <button 
-              onClick={() => trigger.mutate({})}
+              onClick={() => trigger.mutate()}
               disabled={status?.isRunning || trigger.isPending}
               className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium shadow-lg shadow-primary/20 transition-all disabled:opacity-50"
             >

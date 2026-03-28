@@ -86,14 +86,12 @@ router.get("/config/geo", async (req, res): Promise<void> => {
 
   const currency = CURRENCY_MAP[countryCode] ?? "USD";
 
-  // USD is the canonical base currency. All rates in DB are USD-based (rates["USD"]=1).
-  // DB product prices are stored in PKR for operational reasons, but are normalized to USD
-  // at query time (pkrPrice / usdToPkr = priceUsd) before converting to target display currency.
-  // exchangeRate returned here = usdToTarget / usdToPkr (PKR→target multiplier),
-  // exposed for reference only — product prices are already converted server-side.
+  // USD is the canonical base currency; all exchange rates are USD-based (rates["USD"]=1).
+  // Product prices are stored in USD at rest — no PKR normalization needed at display time.
+  // exchangeRate = units of `currency` per 1 USD (e.g. GBP: 0.787, PKR: 280, EUR: 0.924).
+  // Clients may use this for local cart math; server already converts all listed prices.
   const usdToTarget = rates[currency] ?? 1.0;
-  const usdToPkr = rates["PKR"] ?? 280.0;
-  const exchangeRate = usdToPkr > 0 ? usdToTarget / usdToPkr : 1.0;
+  const exchangeRate = usdToTarget;
 
   res.json({
     countryCode,

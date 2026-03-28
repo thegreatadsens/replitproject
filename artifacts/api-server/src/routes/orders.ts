@@ -10,6 +10,7 @@ import { requireAuth } from "../lib/auth";
 import { CreateOrderBody } from "@workspace/api-zod";
 import { resolveStealthImageUrl } from "../lib/image-proxy";
 import { forwardDropshipToWoo } from "../lib/woo-forward";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 
@@ -183,7 +184,7 @@ router.post("/orders", requireAuth, async (req, res): Promise<void> => {
           .where(eq(ordersTable.id, order.id))
           .catch((err: unknown) => {
             const msg = err instanceof Error ? err.message : String(err);
-            console.error(`Failed to persist woocommerceOrderId for order ${order.id}: ${msg}`);
+            logger.error({ orderId: order.id, err: msg }, "Failed to persist woocommerceOrderId");
           });
       }
     }).catch(() => { /* forward failure is non-fatal — logged inside forwardDropshipToWoo */ });

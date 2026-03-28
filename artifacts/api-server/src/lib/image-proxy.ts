@@ -43,7 +43,10 @@ export function resolveStealthImageUrl(
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
     if (cloudName) {
       // Cloudinary fetch: transforms and caches remote images on-the-fly.
-      // w_800,q_auto,f_auto strips EXIF metadata and applies compression.
+      // w_800,q_auto,f_auto strips EXIF metadata and applies lossless compression.
+      // Note: the encoded source URL is visible in the fetch URL path. For strict
+      // stealth (zero supplier URL exposure), pre-upload images to Cloudinary storage
+      // and set cloudinaryUrl on the product — those return as clean /upload/ paths.
       const encoded = encodeURIComponent(originalUrl);
       return `https://res.cloudinary.com/${cloudName}/image/fetch/w_800,q_auto,f_auto/${encoded}`;
     }

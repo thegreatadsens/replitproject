@@ -19,6 +19,8 @@ export const ordersTable = pgTable("orders", {
   addressId: integer("address_id"),
   woocommerceOrderId: integer("woocommerce_order_id"),
   notes: text("notes"),
+  deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+  reviewRequestSentAt: timestamp("review_request_sent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

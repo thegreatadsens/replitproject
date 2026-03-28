@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useAdminSendNotification, useAdminListNotifications, getAdminListNotificationsQueryKey } from "@workspace/api-client-react";
+import { useAdminSendNotification, useAdminListNotifications, getAdminListNotificationsQueryKey, customFetch } from "@workspace/api-client-react";
 import type { SendNotificationRequestSegment, NotificationResult } from "@workspace/api-client-react";
 import { getAuthRequestOptions } from "@/lib/utils";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Bell, Send, Users, ShoppingBag, AlertCircle, RefreshCcw, Clock } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { Bell, Send, Users, ShoppingBag, AlertCircle, RefreshCcw, Clock, Flame, Smartphone } from "lucide-react";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
 type Notif = { id: number; title: string; body: string; segment: string; sentCount: number; failedCount: number; createdAt: string };
@@ -24,6 +24,12 @@ const TEMPLATES = [
   { title: '🛒 Abandoned Cart', body: 'You left items in your cart! Complete your purchase before they sell out.' },
 ];
 
+interface PushStatus {
+  fcmEnabled: boolean;
+  fcmTokenCount: number;
+  expoTokenCount: number;
+}
+
 export default function Notifications() {
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -31,6 +37,15 @@ export default function Notifications() {
 
   const { data, isLoading } = useAdminListNotifications({ request: reqOpts });
   const sendNotif = useAdminSendNotification({ request: reqOpts, mutation: { onSuccess: () => qc.invalidateQueries({ queryKey: getAdminListNotificationsQueryKey() }) } });
+
+  const { data: pushStatus } = useQuery<PushStatus>({
+    queryKey: ['push-status'],
+    queryFn: async () => {
+      const res = await customFetch('/api/admin/notifications/status', reqOpts);
+      return (res as Response).json() as Promise<PushStatus>;
+    },
+    staleTime: 60000,
+  });
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -61,6 +76,34 @@ export default function Notifications() {
       <div>
         <h1 className="text-2xl font-bold text-white">Push Notifications</h1>
         <p className="text-muted-foreground text-sm mt-1">Send targeted push notifications to your customers</p>
+      </div>
+
+      {/* FCM + Expo Status */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className={`bg-card border rounded-2xl p-4 flex items-center gap-3 ${pushStatus?.fcmEnabled ? 'border-orange-500/30' : 'border-border'}`}>
+          <Flame className={`w-5 h-5 shrink-0 ${pushStatus?.fcmEnabled ? 'text-orange-400' : 'text-muted-foreground'}`} />
+          <div>
+            <p className="text-xs text-muted-foreground">Firebase FCM</p>
+            <p className="text-sm font-medium text-white">{pushStatus?.fcmEnabled ? 'Connected' : 'Not Configured'}</p>
+          </div>
+          <span className={`ml-auto text-xs px-2 py-0.5 rounded-full border ${pushStatus?.fcmEnabled ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'}`}>
+            {pushStatus?.fcmEnabled ? 'Active' : 'Add Key'}
+          </span>
+        </div>
+        <div className="bg-card border border-border rounded-2xl p-4 flex items-center gap-3">
+          <Flame className="w-5 h-5 shrink-0 text-primary" />
+          <div>
+            <p className="text-xs text-muted-foreground">FCM Tokens</p>
+            <p className="text-sm font-medium text-white">{pushStatus?.fcmTokenCount ?? '—'} devices</p>
+          </div>
+        </div>
+        <div className="bg-card border border-border rounded-2xl p-4 flex items-center gap-3">
+          <Smartphone className="w-5 h-5 shrink-0 text-primary" />
+          <div>
+            <p className="text-xs text-muted-foreground">Expo Tokens</p>
+            <p className="text-sm font-medium text-white">{pushStatus?.expoTokenCount ?? '—'} devices</p>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

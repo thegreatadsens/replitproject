@@ -12,8 +12,13 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function registerForPushNotificationsAsync(): Promise<string | null> {
-  if (Platform.OS === "web") return null;
+export interface PushTokens {
+  expoToken: string | null;
+  fcmToken: string | null;
+}
+
+export async function registerForPushNotificationsAsync(): Promise<PushTokens> {
+  if (Platform.OS === "web") return { expoToken: null, fcmToken: null };
 
   try {
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
@@ -24,17 +29,34 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
       finalStatus = status;
     }
 
-    if (finalStatus !== "granted") return null;
+    if (finalStatus !== "granted") return { expoToken: null, fcmToken: null };
 
     const projectId =
       Constants.expoConfig?.extra?.eas?.projectId ??
       Constants.easConfig?.projectId;
 
-    const tokenData = await Notifications.getExpoPushTokenAsync(
-      projectId ? { projectId } : undefined,
-    );
-    return tokenData.data;
+    let expoToken: string | null = null;
+    try {
+      const tokenData = await Notifications.getExpoPushTokenAsync(
+        projectId ? { projectId } : undefined,
+      );
+      expoToken = tokenData.data;
+    } catch {
+      // Expo push token unavailable (e.g. no project ID in dev)
+    }
+
+    let fcmToken: string | null = null;
+    if (Platform.OS === "android") {
+      try {
+        const deviceTokenData = await Notifications.getDevicePushTokenAsync();
+        fcmToken = deviceTokenData.data as string;
+      } catch {
+        // Native FCM token unavailable
+      }
+    }
+
+    return { expoToken, fcmToken };
   } catch {
-    return null;
+    return { expoToken: null, fcmToken: null };
   }
 }

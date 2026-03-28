@@ -3,7 +3,7 @@ import { useAdminGetConfig, useAdminUpdateConfig, useAdminListSections, useAdmin
 import type { AppSection } from "@workspace/api-client-react";
 import { getAuthRequestOptions } from "@/lib/utils";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { Store, Save, ToggleLeft, ToggleRight, RefreshCw, Globe, Smartphone, Landmark } from "lucide-react";
+import { Store, Save, ToggleLeft, ToggleRight, RefreshCw, Globe, Smartphone, Landmark, Zap } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
@@ -16,7 +16,21 @@ interface BankDetails {
   branch: string;
 }
 
+interface AutomationConfig {
+  abandonedCartPush: boolean;
+  wishlistPriceDrop: boolean;
+  reviewRequest: boolean;
+  supplierTrackingPush: boolean;
+}
+
 const EMPTY_BANK: BankDetails = { bankName: '', accountTitle: '', accountNumber: '', iban: '', swiftCode: '', branch: '' };
+
+const DEFAULT_AUTOMATION: AutomationConfig = {
+  abandonedCartPush: true,
+  wishlistPriceDrop: true,
+  reviewRequest: true,
+  supplierTrackingPush: true,
+};
 
 export default function Settings() {
   const qc = useQueryClient();
@@ -37,6 +51,8 @@ export default function Settings() {
   const [sectionsChanged, setSectionsChanged] = useState(false);
   const [bank, setBank] = useState<BankDetails>(EMPTY_BANK);
   const [bankChanged, setBankChanged] = useState(false);
+  const [automation, setAutomation] = useState<AutomationConfig>(DEFAULT_AUTOMATION);
+  const [automationChanged, setAutomationChanged] = useState(false);
 
   useEffect(() => {
     if (config) {
@@ -46,6 +62,8 @@ export default function Settings() {
       setSupportPhone(config.store?.contactPhone ?? '');
       const bd = (config as unknown as Record<string, unknown>).bankDetails as BankDetails | undefined;
       if (bd) setBank({ bankName: bd.bankName ?? '', accountTitle: bd.accountTitle ?? '', accountNumber: bd.accountNumber ?? '', iban: bd.iban ?? '', swiftCode: bd.swiftCode ?? '', branch: bd.branch ?? '' });
+      const auto = (config as unknown as Record<string, unknown>).automation as AutomationConfig | undefined;
+      if (auto) setAutomation({ ...DEFAULT_AUTOMATION, ...auto });
     }
   }, [config]);
 
@@ -71,6 +89,18 @@ export default function Settings() {
   };
 
   const setB = (key: keyof BankDetails) => (val: string) => { setBank(p => ({ ...p, [key]: val })); setBankChanged(true); };
+
+  const toggleAutomation = (key: keyof AutomationConfig) => {
+    setAutomation(prev => ({ ...prev, [key]: !prev[key] }));
+    setAutomationChanged(true);
+  };
+
+  const saveAutomation = () => {
+    if (!config) return;
+    updateConfig.mutate({ data: { ...config, automation } as Parameters<typeof updateConfig.mutate>[0]['data'] }, {
+      onSuccess: () => { setAutomationChanged(false); toast({ title: 'Automation settings saved!' }); },
+    });
+  };
 
   const saveSections = () => {
     updateSections.mutate({ data: sections }, {
@@ -246,6 +276,53 @@ export default function Settings() {
                 placeholder={f.placeholder}
                 className="w-full bg-background border border-border rounded-xl px-4 py-2 text-sm text-white placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary"
               />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Automation */}
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+        <div className="flex justify-between items-center">
+          <div>
+            <h3 className="text-white font-semibold flex items-center gap-2">
+              <Zap className="w-4 h-4 text-primary" /> Smart Automation
+            </h3>
+            <p className="text-muted-foreground text-xs mt-0.5">Push notification automation jobs — changes apply within 60 seconds</p>
+          </div>
+          {automationChanged && (
+            <button
+              onClick={saveAutomation}
+              disabled={updateConfig.isPending}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium flex items-center gap-2 shadow-lg shadow-primary/20 disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" /> {updateConfig.isPending ? 'Saving...' : 'Save'}
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          {([
+            { key: 'abandonedCartPush' as const, label: 'Abandoned Cart Reminders', desc: 'Push carts idle for 24+ hours to remind users to complete purchase' },
+            { key: 'wishlistPriceDrop' as const, label: 'Wishlist Price Drop Alerts', desc: 'Notify users when a wishlist item drops 10%+ in price (daily check)' },
+            { key: 'reviewRequest' as const, label: 'Post-Delivery Review Requests', desc: 'Ask for a review 2 days after an order is marked delivered' },
+            { key: 'supplierTrackingPush' as const, label: 'Order Status Push Alerts', desc: 'Notify customers when dropship order status changes (shipped / delivered)' },
+          ]).map(item => (
+            <div key={item.key} className={`flex items-center justify-between p-4 rounded-xl border transition-all ${automation[item.key] ? 'border-border bg-background/30' : 'border-border/50 opacity-60'}`}>
+              <div className="flex items-center gap-3">
+                <button onClick={() => toggleAutomation(item.key)} className="transition-colors shrink-0">
+                  {automation[item.key]
+                    ? <ToggleRight className="w-6 h-6 text-primary" />
+                    : <ToggleLeft className="w-6 h-6 text-muted-foreground" />}
+                </button>
+                <div>
+                  <p className="text-white text-sm font-medium">{item.label}</p>
+                  <p className="text-muted-foreground text-xs">{item.desc}</p>
+                </div>
+              </div>
+              <span className={`text-xs px-2 py-0.5 rounded-full border shrink-0 ml-3 ${automation[item.key] ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-muted/20 text-muted-foreground border-border'}`}>
+                {automation[item.key] ? 'Active' : 'Off'}
+              </span>
             </div>
           ))}
         </div>

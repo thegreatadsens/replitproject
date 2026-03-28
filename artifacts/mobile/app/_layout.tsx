@@ -19,6 +19,7 @@ import { CartProvider } from "@/context/CartContext";
 import { GeoProvider } from "@/context/GeoContext";
 import { C } from "@/constants/colors";
 import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
+import type { PushTokens } from "@/lib/push-notifications";
 import "@/utils/i18n";
 
 if (process.env.EXPO_PUBLIC_DOMAIN) {
@@ -40,13 +41,21 @@ function PushTokenRegistrar() {
   useEffect(() => {
     if (!isAuthenticated || registeredRef.current) return;
     registeredRef.current = true;
-    registerForPushNotificationsAsync().then(token => {
-      if (!token) return;
-      customFetch("/api/auth/push-token", {
-        method: "POST",
-        body: JSON.stringify({ token }),
-        headers: { "Content-Type": "application/json" },
-      }).catch(() => {});
+    registerForPushNotificationsAsync().then((tokens: PushTokens) => {
+      if (tokens.expoToken) {
+        customFetch("/api/auth/push-token", {
+          method: "POST",
+          body: JSON.stringify({ token: tokens.expoToken }),
+          headers: { "Content-Type": "application/json" },
+        }).catch(() => {});
+      }
+      if (tokens.fcmToken) {
+        customFetch("/api/auth/fcm-token", {
+          method: "POST",
+          body: JSON.stringify({ token: tokens.fcmToken }),
+          headers: { "Content-Type": "application/json" },
+        }).catch(() => {});
+      }
     });
   }, [isAuthenticated]);
 

@@ -173,4 +173,15 @@ router.post("/auth/push-token", requireAuth, async (req, res): Promise<void> => 
   res.json({ ok: true });
 });
 
+router.post("/auth/fcm-token", requireAuth, async (req, res): Promise<void> => {
+  const userId = req.user!.userId;
+  const { token } = req.body as { token?: unknown };
+  if (!token || typeof token !== "string") {
+    res.status(400).json({ error: "token required" });
+    return;
+  }
+  await db.update(usersTable).set({ fcmToken: token }).where(eq(usersTable.id, userId));
+  res.json({ ok: true });
+});
+
 export default router;

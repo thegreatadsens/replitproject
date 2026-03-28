@@ -53,6 +53,10 @@ lib/
 - **Live remote config**: Mobile app refreshes every 60 seconds
 - **Product sync**: Sync products from WooCommerce (6h automation)
 - **Profit calculator**: Admin can configure margins
+- **Firebase FCM push**: Native Android push via Firebase Admin SDK (falls back to Expo push). Mobile registers both Expo token (`/api/auth/push-token`) and FCM native token (`/api/auth/fcm-token`)
+- **Smart automation jobs**: Abandoned cart reminders (1h), wishlist price-drop alerts (24h, ≥10% drop), post-delivery review requests (6h, 2-day delay), dropship order status push (30m supplier tracking). All toggleable from admin Settings → Smart Automation
+- **Wishlist price tracking**: `priceSnapshot` + `priceDropNotifiedAt` columns on wishlist (7-day cooldown per item)
+- **Order delivery tracking**: `deliveredAt` + `reviewRequestSentAt` columns on orders
 
 ### Environment Variables
 - `DATABASE_URL` — PostgreSQL connection string (auto-configured by Replit)
@@ -60,6 +64,9 @@ lib/
 - `JWT_SECRET` — Set as Replit shared environment variable (NOT committed to .replit)
 - `ADMIN_EMAIL` — (Optional) Override seed admin email; required in production
 - `ADMIN_PASSWORD` — (Optional) Override seed admin password; required in production
+
+Firebase FCM (optional — falls back to Expo push if not set):
+- `FIREBASE_SERVICE_ACCOUNT` — Firebase Admin SDK service account JSON (stringified). Get from Firebase Console → Project Settings → Service Accounts → Generate New Private Key
 
 Payment gateway environment variables (optional, enable respective gateways):
 - `STRIPE_SECRET_KEY` — Stripe secret key for Stripe Checkout sessions

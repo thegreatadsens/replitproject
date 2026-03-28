@@ -21,6 +21,7 @@ import Shipping from "@/pages/shipping";
 import Payments from "@/pages/payments";
 import Settings from "@/pages/settings";
 import ProfitCalculator from "@/pages/profit-calculator";
+import Stealth from "@/pages/stealth";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -93,6 +94,9 @@ function Router() {
       </Route>
       <Route path="/profit-calculator">
         <ProtectedRoute component={ProfitCalculator} />
+      </Route>
+      <Route path="/stealth">
+        <ProtectedRoute component={Stealth} />
       </Route>
 
       <Route component={NotFound} />

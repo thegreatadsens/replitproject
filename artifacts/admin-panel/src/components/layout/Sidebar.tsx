@@ -15,7 +15,8 @@ import {
   Settings,
   LogOut,
   Smartphone,
-  Calculator
+  Calculator,
+  Shield,
 } from "lucide-react";
 import { clearAuthToken } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -53,6 +54,7 @@ const navGroups = [
   {
     label: "Configuration",
     items: [
+      { icon: Shield, label: "Stealth", href: "/stealth" },
       { icon: RefreshCw, label: "Sync & WP", href: "/sync" },
       { icon: Truck, label: "Shipping", href: "/shipping" },
       { icon: CreditCard, label: "Payments", href: "/payments" },

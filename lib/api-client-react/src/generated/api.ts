@@ -21,9 +21,11 @@ import type {
   Address,
   AddressRequest,
   AdminCreateProductRequest,
+  AdminCreateStatusRewriteBody,
   AdminCustomer,
   AdminCustomerListResponse,
   AdminDashboard,
+  AdminDeleteStatusRewrite200,
   AdminListCustomersParams,
   AdminListOrdersParams,
   AdminListProductsParams,
@@ -32,6 +34,7 @@ import type {
   AdminProduct,
   AdminProductListResponse,
   AdminUpdateProductRequest,
+  AdminUpdateStealthConfig200,
   AppSection,
   AuthResponse,
   Banner,
@@ -80,6 +83,7 @@ import type {
   ShippingZone,
   ShippingZoneRequest,
   StatusRewrite,
+  StealthConfig,
   StripeCheckoutRequest,
   StripeCheckoutResponse,
   StripeVerifyResponse,
@@ -6223,6 +6227,93 @@ export function useAdminListStatusRewrites<
 }
 
 /**
+ * @summary Create a new status rewrite rule
+ */
+export const getAdminCreateStatusRewriteUrl = () => {
+  return `/api/admin/status-rewrites`;
+};
+
+export const adminCreateStatusRewrite = async (
+  adminCreateStatusRewriteBody: AdminCreateStatusRewriteBody,
+  options?: RequestInit,
+): Promise<StatusRewrite> => {
+  return customFetch<StatusRewrite>(getAdminCreateStatusRewriteUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(adminCreateStatusRewriteBody),
+  });
+};
+
+export const getAdminCreateStatusRewriteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCreateStatusRewrite>>,
+    TError,
+    { data: BodyType<AdminCreateStatusRewriteBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminCreateStatusRewrite>>,
+  TError,
+  { data: BodyType<AdminCreateStatusRewriteBody> },
+  TContext
+> => {
+  const mutationKey = ["adminCreateStatusRewrite"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminCreateStatusRewrite>>,
+    { data: BodyType<AdminCreateStatusRewriteBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminCreateStatusRewrite(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminCreateStatusRewriteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminCreateStatusRewrite>>
+>;
+export type AdminCreateStatusRewriteMutationBody =
+  BodyType<AdminCreateStatusRewriteBody>;
+export type AdminCreateStatusRewriteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new status rewrite rule
+ */
+export const useAdminCreateStatusRewrite = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminCreateStatusRewrite>>,
+    TError,
+    { data: BodyType<AdminCreateStatusRewriteBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminCreateStatusRewrite>>,
+  TError,
+  { data: BodyType<AdminCreateStatusRewriteBody> },
+  TContext
+> => {
+  return useMutation(getAdminCreateStatusRewriteMutationOptions(options));
+};
+
+/**
  * @summary Update all status rewrite rules
  */
 export const getAdminUpdateStatusRewritesUrl = () => {
@@ -6306,6 +6397,257 @@ export const useAdminUpdateStatusRewrites = <
   TContext
 > => {
   return useMutation(getAdminUpdateStatusRewritesMutationOptions(options));
+};
+
+/**
+ * @summary Delete a status rewrite rule
+ */
+export const getAdminDeleteStatusRewriteUrl = (id: number) => {
+  return `/api/admin/status-rewrites/${id}`;
+};
+
+export const adminDeleteStatusRewrite = async (
+  id: number,
+  options?: RequestInit,
+): Promise<AdminDeleteStatusRewrite200> => {
+  return customFetch<AdminDeleteStatusRewrite200>(
+    getAdminDeleteStatusRewriteUrl(id),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getAdminDeleteStatusRewriteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminDeleteStatusRewrite>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminDeleteStatusRewrite>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["adminDeleteStatusRewrite"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminDeleteStatusRewrite>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return adminDeleteStatusRewrite(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminDeleteStatusRewriteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminDeleteStatusRewrite>>
+>;
+
+export type AdminDeleteStatusRewriteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a status rewrite rule
+ */
+export const useAdminDeleteStatusRewrite = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminDeleteStatusRewrite>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminDeleteStatusRewrite>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getAdminDeleteStatusRewriteMutationOptions(options));
+};
+
+/**
+ * @summary Get Cloudinary image proxy config
+ */
+export const getAdminGetStealthConfigUrl = () => {
+  return `/api/admin/stealth-config`;
+};
+
+export const adminGetStealthConfig = async (
+  options?: RequestInit,
+): Promise<StealthConfig> => {
+  return customFetch<StealthConfig>(getAdminGetStealthConfigUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminGetStealthConfigQueryKey = () => {
+  return [`/api/admin/stealth-config`] as const;
+};
+
+export const getAdminGetStealthConfigQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminGetStealthConfig>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<UseQueryOptions<
+    Awaited<ReturnType<typeof adminGetStealthConfig>>,
+    TError,
+    TData
+  > >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminGetStealthConfigQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof adminGetStealthConfig>>
+  > = ({ signal }) => adminGetStealthConfig({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminGetStealthConfig>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AdminGetStealthConfigQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminGetStealthConfig>>
+>;
+export type AdminGetStealthConfigQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get Cloudinary image proxy config
+ */
+
+export function useAdminGetStealthConfig<
+  TData = Awaited<ReturnType<typeof adminGetStealthConfig>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<UseQueryOptions<
+    Awaited<ReturnType<typeof adminGetStealthConfig>>,
+    TError,
+    TData
+  > >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAdminGetStealthConfigQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update Cloudinary image proxy config
+ */
+export const getAdminUpdateStealthConfigUrl = () => {
+  return `/api/admin/stealth-config`;
+};
+
+export const adminUpdateStealthConfig = async (
+  stealthConfig: StealthConfig,
+  options?: RequestInit,
+): Promise<AdminUpdateStealthConfig200> => {
+  return customFetch<AdminUpdateStealthConfig200>(
+    getAdminUpdateStealthConfigUrl(),
+    {
+      ...options,
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(stealthConfig),
+    },
+  );
+};
+
+export const getAdminUpdateStealthConfigMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminUpdateStealthConfig>>,
+    TError,
+    { data: BodyType<StealthConfig> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminUpdateStealthConfig>>,
+  TError,
+  { data: BodyType<StealthConfig> },
+  TContext
+> => {
+  const mutationKey = ["adminUpdateStealthConfig"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminUpdateStealthConfig>>,
+    { data: BodyType<StealthConfig> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return adminUpdateStealthConfig(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminUpdateStealthConfigMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminUpdateStealthConfig>>
+>;
+export type AdminUpdateStealthConfigMutationBody = BodyType<StealthConfig>;
+export type AdminUpdateStealthConfigMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update Cloudinary image proxy config
+ */
+export const useAdminUpdateStealthConfig = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminUpdateStealthConfig>>,
+    TError,
+    { data: BodyType<StealthConfig> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminUpdateStealthConfig>>,
+  TError,
+  { data: BodyType<StealthConfig> },
+  TContext
+> => {
+  return useMutation(getAdminUpdateStealthConfigMutationOptions(options));
 };
 
 /**

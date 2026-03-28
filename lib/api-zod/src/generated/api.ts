@@ -1873,6 +1873,15 @@ export const AdminListStatusRewritesResponse = zod.array(
 );
 
 /**
+ * @summary Create a new status rewrite rule
+ */
+export const AdminCreateStatusRewriteBody = zod.object({
+  supplierStatus: zod.string(),
+  brandedStatus: zod.string(),
+  sortOrder: zod.number().optional(),
+});
+
+/**
  * @summary Update all status rewrite rules
  */
 export const AdminUpdateStatusRewritesBodyItem = zod.object({
@@ -1894,6 +1903,37 @@ export const AdminUpdateStatusRewritesResponseItem = zod.object({
 export const AdminUpdateStatusRewritesResponse = zod.array(
   AdminUpdateStatusRewritesResponseItem,
 );
+
+/**
+ * @summary Delete a status rewrite rule
+ */
+export const AdminDeleteStatusRewriteParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AdminDeleteStatusRewriteResponse = zod.object({
+  ok: zod.boolean().optional(),
+});
+
+/**
+ * @summary Get Cloudinary image proxy config
+ */
+export const AdminGetStealthConfigResponse = zod.object({
+  cloudName: zod.string(),
+  preset: zod.string(),
+});
+
+/**
+ * @summary Update Cloudinary image proxy config
+ */
+export const AdminUpdateStealthConfigBody = zod.object({
+  cloudName: zod.string(),
+  preset: zod.string(),
+});
+
+export const AdminUpdateStealthConfigResponse = zod.object({
+  ok: zod.boolean().optional(),
+});
 
 /**
  * @summary Returns which payment gateways are configured server-side

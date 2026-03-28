@@ -816,6 +816,11 @@ export interface StatusRewrite {
   sortOrder: number;
 }
 
+export interface StealthConfig {
+  cloudName: string;
+  preset: string;
+}
+
 export interface PaymentGatewayStatus {
   stripe: boolean;
   paypal: boolean;
@@ -1060,4 +1065,18 @@ export type AdminListCustomersParams = {
 export type GetSyncLogsParams = {
   page?: number;
   limit?: number;
+};
+
+export type AdminCreateStatusRewriteBody = {
+  supplierStatus: string;
+  brandedStatus: string;
+  sortOrder?: number;
+};
+
+export type AdminDeleteStatusRewrite200 = {
+  ok?: boolean;
+};
+
+export type AdminUpdateStealthConfig200 = {
+  ok?: boolean;
 };

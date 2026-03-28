@@ -1594,6 +1594,35 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/StatusRewrite"
+    post:
+      operationId: adminCreateStatusRewrite
+      tags: [admin-stealth]
+      summary: Create a new status rewrite rule
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                supplierStatus:
+                  type: string
+                brandedStatus:
+                  type: string
+                sortOrder:
+                  type: integer
+              required:
+                - supplierStatus
+                - brandedStatus
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusRewrite"
     put:
       operationId: adminUpdateStatusRewrites
       tags: [admin-stealth]
@@ -1617,6 +1646,67 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/StatusRewrite"
+
+  /admin/status-rewrites/{id}:
+    delete:
+      operationId: adminDeleteStatusRewrite
+      tags: [admin-stealth]
+      summary: Delete a status rewrite rule
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+
+  /admin/stealth-config:
+    get:
+      operationId: adminGetStealthConfig
+      tags: [admin-stealth]
+      summary: Get Cloudinary image proxy config
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StealthConfig"
+    put:
+      operationId: adminUpdateStealthConfig
+      tags: [admin-stealth]
+      summary: Update Cloudinary image proxy config
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StealthConfig"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
 
   # ─── PAYMENTS ──────────────────────────────────────────────────────────────
 
@@ -3201,6 +3291,17 @@ components:
         - supplierStatus
         - brandedStatus
         - sortOrder
+
+    StealthConfig:
+      type: object
+      properties:
+        cloudName:
+          type: string
+        preset:
+          type: string
+      required:
+        - cloudName
+        - preset
 
     # ─── PAYMENTS ──────────────────────────────────────────────────────────────
     PaymentGatewayStatus:

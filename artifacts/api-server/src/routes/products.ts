@@ -4,7 +4,7 @@ import { productsTable, productImagesTable, productVariantsTable } from "@worksp
 import type { Product } from "@workspace/db";
 import { eq, and, like, gte, lte, desc, asc, sql, inArray } from "drizzle-orm";
 import type { SQL, AnyColumn } from "drizzle-orm";
-import { resolveStealthImageUrl, ALLOWED_IMAGE_HOSTS, PRIVATE_IP_RE } from "../lib/image-proxy";
+import { resolveStealthImageUrl, getCachedCloudinaryConfig, ALLOWED_IMAGE_HOSTS, PRIVATE_IP_RE } from "../lib/image-proxy";
 import { convertDbPriceToDisplay, getCachedRates } from "../lib/exchange-rates";
 
 const SUPPORTED_CURRENCIES = new Set(["PKR", "USD", "GBP", "EUR", "AED", "CAD", "AUD"]);
@@ -33,7 +33,7 @@ router.get("/products", async (req, res): Promise<void> => {
   const offset = (page - 1) * limit;
 
   const currency = parseCurrency(req.query.currency);
-  const rates = await getCachedRates();
+  const [rates, cloudinaryCfg] = await Promise.all([getCachedRates(), getCachedCloudinaryConfig()]);
 
   const categoryId = req.query.category ? parseInt(req.query.category as string, 10) : null;
   const search = req.query.search as string | undefined;
@@ -86,7 +86,7 @@ router.get("/products", async (req, res): Promise<void> => {
     return {
       id: p.id,
       title: p.customTitle || p.title,
-      imageUrl: resolveStealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
+      imageUrl: resolveStealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null, cloudinaryCfg),
       price: displayPrice,
       salePrice: displaySalePrice,
       discountPercent,
@@ -176,7 +176,7 @@ router.get("/products/:id", async (req, res): Promise<void> => {
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
 
   const currency = parseCurrency(req.query.currency);
-  const rates = await getCachedRates();
+  const [rates, cloudinaryCfg] = await Promise.all([getCachedRates(), getCachedCloudinaryConfig()]);
 
   const [product] = await db.select().from(productsTable)
     .where(and(eq(productsTable.id, id), eq(productsTable.isVisible, true))).limit(1);
@@ -211,7 +211,7 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     title: safe.customTitle || safe.title,
     description: safe.description,
     images: images
-      .map(i => resolveStealthImageUrl(i.cloudinaryUrl ?? null, i.originalUrl ?? null))
+      .map(i => resolveStealthImageUrl(i.cloudinaryUrl ?? null, i.originalUrl ?? null, cloudinaryCfg))
       .filter((url): url is string => url !== null),
     price: displayPrice,
     salePrice: displaySalePrice,

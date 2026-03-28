@@ -82,7 +82,10 @@ router.get("/config/geo", async (req, res): Promise<void> => {
     .map(g => g.gatewayId);
 
   const currency = CURRENCY_MAP[countryCode] ?? "USD";
-  const exchangeRate = rates[currency] ?? rates["USD"] ?? 0.00357;
+
+  const usdToTarget = rates[currency] ?? 1.0;
+  const usdToPkr = rates["PKR"] ?? 280.0;
+  const exchangeRate = usdToPkr > 0 ? usdToTarget / usdToPkr : 1.0;
 
   res.json({
     countryCode,

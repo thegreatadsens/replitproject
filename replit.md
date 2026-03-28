@@ -120,9 +120,28 @@ pnpm --filter @workspace/api-client-react run codegen
 - All jobs log failures with structured pino logger; no silent swallowing
 
 ### Stealth Image Policy
-- All product images routed through `/api/image?url=...` proxy when Cloudinary URL absent
-- Admin dashboard, product list, product detail, related products all use `stealthImageUrl()` helper
-- `/api/image` endpoint fetches upstream with 10s timeout, caches response 24h, forwards content-type
+- All product images use `resolveStealthImageUrl(cloudinaryUrl, originalUrl)` helper
+- Cloudinary URLs served directly; all other URLs proxied through `/api/image?url=...`
+- `/api/image` endpoint has strict SSRF protection:
+  - Hostname allowlist: picsum.photos, imgur, unsplash, cloudinary, shopify, *.alicdn.com
+  - Private IP / localhost regex blocklist prevents SSRF to internal hosts
+  - Content-Type validated to start with `image/`; 10s timeout; 24h immutable cache
+- Supplier image URLs never exposed raw to clients
+
+### Currency Engine (USD Base)
+- Exchange rates stored in `exchange_rates` table with `baseCurrency = "USD"`
+- Fetched from open.er-api.com (Fixer.io as optional primary if FIXER_API_KEY set)
+- `/config/geo` computes `exchangeRate` as `(USD→targetCurrency) / (USD→PKR)` — PKR-relative multiplier for mobile
+- `applyPsychologicalPricing(priceUsd, currency, rate)` applies .99/.49 rounding rules:
+  - PKR ≥1000: round to nearest 100 minus 1; ≥100: nearest 10 minus 1
+  - Others ≥100: floor minus 0.01; ≥10: floor-tenth minus 0.01
+
+### Scheduled Background Jobs (scheduler.ts)
+- Exchange rates fetched every 1h (on boot + hourly)
+- Abandoned cart detection every 30min → `abandoned_carts` table
+- Supplier tracking pull every 30min → polls WP REST API for order status + tracking number, applies status rewrite map, updates orders + sync_logs
+- Stock alert creation every 1h → `stock_alerts` table (low_stock / out_of_stock)
+- WordPress product sync every 6h (only if WP config present)
 
 ### New DB Tables
 - `abandoned_carts` — tracks carts idle >30min with items snapshot, totalValue, recoveredAt

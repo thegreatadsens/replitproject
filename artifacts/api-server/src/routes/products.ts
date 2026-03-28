@@ -14,10 +14,35 @@ function sanitizeProduct(p: Product): SafeProduct {
   return safe;
 }
 
-function stealthImageUrl(cloudinaryUrl: string | null, originalUrl: string | null): string | null {
+const ALLOWED_IMAGE_HOSTS = new Set([
+  "i.imgur.com",
+  "picsum.photos",
+  "images.unsplash.com",
+  "res.cloudinary.com",
+  "cdn.shopify.com",
+  "ae01.alicdn.com",
+  "ae02.alicdn.com",
+  "ae03.alicdn.com",
+  "ae04.alicdn.com",
+  "ae05.alicdn.com",
+]);
+
+const PRIVATE_IP_RE =
+  /^(127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|::1|localhost|0\.0\.0\.0)/i;
+
+function resolveStealthImageUrl(cloudinaryUrl: string | null, originalUrl: string | null): string | null {
   if (cloudinaryUrl) return cloudinaryUrl;
-  if (originalUrl) return `/api/image?url=${encodeURIComponent(originalUrl)}`;
-  return null;
+  if (!originalUrl) return null;
+  try {
+    const { hostname } = new URL(originalUrl);
+    if (PRIVATE_IP_RE.test(hostname)) return null;
+    if (ALLOWED_IMAGE_HOSTS.has(hostname) || hostname.endsWith(".alicdn.com") || hostname.endsWith(".cloudinary.com")) {
+      return `/api/image?url=${encodeURIComponent(originalUrl)}`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 router.get("/products", async (req, res): Promise<void> => {
@@ -74,7 +99,7 @@ router.get("/products", async (req, res): Promise<void> => {
     return {
       id: p.id,
       title: p.customTitle || p.title,
-      imageUrl: stealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
+      imageUrl: resolveStealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
       price: p.price,
       salePrice: p.salePrice,
       discountPercent,
@@ -98,18 +123,59 @@ router.get("/products/search/autocomplete", async (req, res): Promise<void> => {
 });
 
 router.get("/image", async (req, res): Promise<void> => {
-  const url = req.query.url as string;
-  if (!url) { res.status(400).json({ error: "Missing url parameter" }); return; }
+  const rawUrl = req.query.url as string;
+  if (!rawUrl) { res.status(400).json({ error: "Missing url" }); return; }
+
+  let decoded: string;
   try {
-    const decoded = decodeURIComponent(url);
-    if (!/^https?:\/\//i.test(decoded)) { res.status(400).json({ error: "Invalid url" }); return; }
+    decoded = decodeURIComponent(rawUrl);
+  } catch {
+    res.status(400).json({ error: "Invalid url encoding" });
+    return;
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(decoded);
+  } catch {
+    res.status(400).json({ error: "Invalid url" });
+    return;
+  }
+
+  if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+    res.status(400).json({ error: "Only http/https allowed" });
+    return;
+  }
+
+  const { hostname } = parsedUrl;
+  if (PRIVATE_IP_RE.test(hostname)) {
+    res.status(403).json({ error: "Forbidden host" });
+    return;
+  }
+
+  const isAllowed = ALLOWED_IMAGE_HOSTS.has(hostname)
+    || hostname.endsWith(".alicdn.com")
+    || hostname.endsWith(".cloudinary.com")
+    || hostname.endsWith(".shopify.com");
+
+  if (!isAllowed) {
+    res.status(403).json({ error: "Image host not in allowlist" });
+    return;
+  }
+
+  try {
     const upstream = await fetch(decoded, {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; MobiShop/1.0)" },
+      headers: { "User-Agent": "MobiShop-Proxy/1.0" },
       signal: AbortSignal.timeout(10000),
     });
+    if (!upstream.ok) { res.status(502).json({ error: "Upstream error" }); return; }
     const contentType = upstream.headers.get("content-type") || "image/jpeg";
+    if (!contentType.startsWith("image/")) {
+      res.status(400).json({ error: "Not an image" });
+      return;
+    }
     res.setHeader("Content-Type", contentType);
-    res.setHeader("Cache-Control", "public, max-age=86400");
+    res.setHeader("Cache-Control", "public, max-age=86400, immutable");
     const buffer = Buffer.from(await upstream.arrayBuffer());
     res.send(buffer);
   } catch {
@@ -152,7 +218,9 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     id: safe.id,
     title: safe.customTitle || safe.title,
     description: safe.description,
-    images: images.map(i => stealthImageUrl(i.cloudinaryUrl ?? null, i.originalUrl ?? null)).filter(Boolean),
+    images: images
+      .map(i => resolveStealthImageUrl(i.cloudinaryUrl ?? null, i.originalUrl ?? null))
+      .filter((url): url is string => url !== null),
     price: safe.price,
     salePrice: safe.salePrice,
     discountPercent,
@@ -169,7 +237,7 @@ router.get("/products/:id", async (req, res): Promise<void> => {
         const img = relImages.find(i => i.productId === p.id);
         return {
           id: p.id, title: p.customTitle || p.title,
-          imageUrl: stealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
+          imageUrl: resolveStealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
           price: p.price, salePrice: p.salePrice,
           discountPercent: p.salePrice ? Math.round(((p.price - p.salePrice) / p.price) * 100) : null,
           inStock: p.inStock, categoryId: p.categoryId, isFeatured: p.isFeatured,

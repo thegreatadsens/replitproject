@@ -1,7 +1,7 @@
 import { db } from "@workspace/db";
 import { usersTable, ordersTable, abandonedCartsTable } from "@workspace/db";
-import { eq, or, isNotNull, and, inArray, sql, gt } from "drizzle-orm";
-import { sendFcmNotification, isFcmEnabled } from "./fcm-push";
+import { eq, or, isNotNull, isNull, and, inArray, sql, gt } from "drizzle-orm";
+import { sendFcmNotification, sendFcmTopicNotification, isFcmEnabled } from "./fcm-push";
 import { sendExpoPushNotification } from "./expo-push";
 import { logger } from "./logger";
 
@@ -11,6 +11,16 @@ interface UserToken {
   pushToken: string | null;
 }
 
+export interface ChannelResult {
+  sent: number;
+  failed: number;
+  fcmSent: number;
+  fcmFailed: number;
+  expoSent: number;
+  expoFailed: number;
+  channel: "fcm" | "expo" | "mixed" | "topic";
+}
+
 const HAS_ANY_TOKEN = or(isNotNull(usersTable.pushToken), isNotNull(usersTable.fcmToken))!;
 
 async function dispatchToUsers(
@@ -18,9 +28,11 @@ async function dispatchToUsers(
   title: string,
   body: string,
   data?: Record<string, string>,
-): Promise<{ sent: number; failed: number }> {
-  let sent = 0;
-  let failed = 0;
+): Promise<ChannelResult> {
+  let fcmSent = 0;
+  let fcmFailed = 0;
+  let expoSent = 0;
+  let expoFailed = 0;
 
   const fcmEnabled = isFcmEnabled();
 
@@ -28,8 +40,8 @@ async function dispatchToUsers(
     const fcmTokens = users.map(u => u.fcmToken).filter((t): t is string => Boolean(t));
     if (fcmTokens.length > 0) {
       const result = await sendFcmNotification(fcmTokens, title, body, data);
-      sent += result.sent;
-      failed += result.failed;
+      fcmSent += result.sent;
+      fcmFailed += result.failed;
     }
   }
 
@@ -46,14 +58,19 @@ async function dispatchToUsers(
       const batch = tokens.slice(i, i + BATCH);
       try {
         await sendExpoPushNotification(batch.map(token => ({ to: token, title, body, data, sound: "default" as const })));
-        sent += batch.length;
+        expoSent += batch.length;
       } catch {
-        failed += batch.length;
+        expoFailed += batch.length;
       }
     }
   }
 
-  return { sent, failed };
+  const sent = fcmSent + expoSent;
+  const failed = fcmFailed + expoFailed;
+  const channel: ChannelResult["channel"] =
+    fcmSent > 0 && expoSent > 0 ? "mixed" : fcmSent > 0 ? "fcm" : "expo";
+
+  return { sent, failed, fcmSent, fcmFailed, expoSent, expoFailed, channel };
 }
 
 export async function pushToUser(
@@ -83,8 +100,43 @@ export async function pushToSegment(
   title: string,
   body: string,
   data?: Record<string, string>,
-): Promise<{ sent: number; failed: number }> {
+): Promise<ChannelResult> {
+  const empty: ChannelResult = { sent: 0, failed: 0, fcmSent: 0, fcmFailed: 0, expoSent: 0, expoFailed: 0, channel: "mixed" };
+
   try {
+    if (segment === "all" && isFcmEnabled()) {
+      const result = await sendFcmTopicNotification(title, body, data);
+      const expoUsers = await db
+        .select({ id: usersTable.id, fcmToken: usersTable.fcmToken, pushToken: usersTable.pushToken })
+        .from(usersTable)
+        .where(and(isNotNull(usersTable.pushToken), isNull(usersTable.fcmToken)));
+
+      let expoSent = 0;
+      let expoFailed = 0;
+      if (expoUsers.length > 0) {
+        const BATCH = 100;
+        const tokens = expoUsers.map(u => u.pushToken as string).filter(t => t.startsWith("ExponentPushToken["));
+        for (let i = 0; i < tokens.length; i += BATCH) {
+          const batch = tokens.slice(i, i + BATCH);
+          try {
+            await sendExpoPushNotification(batch.map(token => ({ to: token, title, body, data, sound: "default" as const })));
+            expoSent += batch.length;
+          } catch {
+            expoFailed += batch.length;
+          }
+        }
+      }
+      return {
+        sent: result.sent + expoSent,
+        failed: result.failed + expoFailed,
+        fcmSent: result.sent,
+        fcmFailed: result.failed,
+        expoSent,
+        expoFailed,
+        channel: "topic",
+      };
+    }
+
     let users: UserToken[];
 
     if (segment === "all") {
@@ -103,7 +155,7 @@ export async function pushToSegment(
         .selectDistinct({ userId: abandonedCartsTable.userId })
         .from(abandonedCartsTable);
       const ids = rows.map(r => r.userId);
-      if (ids.length === 0) return { sent: 0, failed: 0 };
+      if (ids.length === 0) return empty;
       users = await db
         .select({ id: usersTable.id, fcmToken: usersTable.fcmToken, pushToken: usersTable.pushToken })
         .from(usersTable)
@@ -115,20 +167,20 @@ export async function pushToSegment(
         .groupBy(ordersTable.userId)
         .having(sql`count(*) > 1`);
       const ids = rows.map(r => r.userId);
-      if (ids.length === 0) return { sent: 0, failed: 0 };
+      if (ids.length === 0) return empty;
       users = await db
         .select({ id: usersTable.id, fcmToken: usersTable.fcmToken, pushToken: usersTable.pushToken })
         .from(usersTable)
         .where(and(inArray(usersTable.id, ids), HAS_ANY_TOKEN));
     } else {
-      users = [];
+      return empty;
     }
 
-    if (users.length === 0) return { sent: 0, failed: 0 };
+    if (users.length === 0) return empty;
     return await dispatchToUsers(users, title, body, data);
   } catch (err) {
     logger.warn({ err: err instanceof Error ? err.message : String(err), segment }, "pushToSegment error");
-    return { sent: 0, failed: 0 };
+    return empty;
   }
 }
 
@@ -136,6 +188,6 @@ export async function pushToAllUsers(
   title: string,
   body: string,
   data?: Record<string, string>,
-): Promise<{ sent: number; failed: number }> {
+): Promise<ChannelResult> {
   return pushToSegment("all", title, body, data);
 }

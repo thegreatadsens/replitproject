@@ -173,7 +173,7 @@ router.post("/auth/push-token", requireAuth, async (req, res): Promise<void> => 
   res.json({ ok: true });
 });
 
-router.post("/auth/fcm-token", requireAuth, async (req, res): Promise<void> => {
+async function saveFcmToken(req: import("express").Request, res: import("express").Response): Promise<void> {
   const userId = req.user!.userId;
   const { token } = req.body as { token?: unknown };
   if (!token || typeof token !== "string") {
@@ -181,7 +181,14 @@ router.post("/auth/fcm-token", requireAuth, async (req, res): Promise<void> => {
     return;
   }
   await db.update(usersTable).set({ fcmToken: token }).where(eq(usersTable.id, userId));
+  try {
+    const { subscribeTokenToAllCustomersTopic } = await import("../lib/fcm-push");
+    await subscribeTokenToAllCustomersTopic(token);
+  } catch { }
   res.json({ ok: true });
-});
+}
+
+router.post("/auth/fcm-token", requireAuth, saveFcmToken);
+router.post("/customer/fcm-token", requireAuth, saveFcmToken);
 
 export default router;

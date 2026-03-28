@@ -10,6 +10,42 @@ import { fetchAndStoreExchangeRates } from "./exchange-rates";
 import { runSync } from "../routes/admin/sync";
 import { pushToUser } from "./push-helper";
 
+const STATUS_LABELS: Record<string, Record<string, string>> = {
+  en: {
+    processing: "Your order is being processed",
+    shipped: "Your order has been shipped! 📦",
+    delivered: "Your order has been delivered! 🎉",
+    cancelled: "Your order has been cancelled",
+  },
+  ur: {
+    processing: "آپ کا آرڈر پروسیس ہو رہا ہے",
+    shipped: "آپ کا آرڈر بھیج دیا گیا! 📦",
+    delivered: "آپ کا آرڈر پہنچ گیا! 🎉",
+    cancelled: "آپ کا آرڈر منسوخ کر دیا گیا",
+  },
+  ar: {
+    processing: "يتم الآن معالجة طلبك",
+    shipped: "تم شحن طلبك! 📦",
+    delivered: "تم تسليم طلبك! 🎉",
+    cancelled: "تم إلغاء طلبك",
+  },
+};
+
+const COUNTRY_TO_LANG: Record<string, string> = {
+  PK: "ur",
+  SA: "ar",
+  AE: "ar",
+  QA: "ar",
+  KW: "ar",
+  BH: "ar",
+  OM: "ar",
+};
+
+function getStatusLabel(country: string | null, status: string): string | undefined {
+  const lang = country ? (COUNTRY_TO_LANG[country.toUpperCase()] ?? "en") : "en";
+  return STATUS_LABELS[lang]?.[status] ?? STATUS_LABELS["en"]?.[status];
+}
+
 type SchedulerHandle = { clear: () => void };
 const handles: SchedulerHandle[] = [];
 
@@ -198,13 +234,12 @@ async function pullSupplierTracking(): Promise<void> {
       updated++;
 
       if (config.supplierTrackingPush && canonicalStatus !== order.status) {
-        const STATUS_LABELS: Record<string, string> = {
-          processing: "Your order is being processed",
-          shipped: "Your order has been shipped! 📦",
-          delivered: "Your order has been delivered! 🎉",
-          cancelled: "Your order has been cancelled",
-        };
-        const pushBody = STATUS_LABELS[canonicalStatus];
+        const [user] = await db
+          .select({ country: usersTable.country })
+          .from(usersTable)
+          .where(eq(usersTable.id, order.userId))
+          .limit(1);
+        const pushBody = getStatusLabel(user?.country ?? null, canonicalStatus);
         if (pushBody) {
           void pushToUser(order.userId, `Order #${order.id} Update`, pushBody, {
             screen: "order",
@@ -255,12 +290,10 @@ async function checkWishlistPriceDrops(): Promise<void> {
     .where(isNotNull(wishlistTable.priceSnapshot));
 
   let notified = 0;
+  let updated = 0;
 
   for (const item of wishlistItems) {
-    if (!item.priceSnapshot) continue;
-
-    const cooldownCutoff = new Date(Date.now() - COOLDOWN_MS);
-    if (item.priceDropNotifiedAt && item.priceDropNotifiedAt > cooldownCutoff) continue;
+    if (item.priceSnapshot === null) continue;
 
     const [product] = await db
       .select({ title: productsTable.title, price: productsTable.price, salePrice: productsTable.salePrice, isVisible: productsTable.isVisible })
@@ -271,26 +304,36 @@ async function checkWishlistPriceDrops(): Promise<void> {
     if (!product || !product.isVisible) continue;
 
     const currentEffectivePrice = product.salePrice ?? product.price;
-    const dropRatio = (item.priceSnapshot - currentEffectivePrice) / item.priceSnapshot;
 
-    if (dropRatio >= DROP_THRESHOLD) {
-      const savePct = Math.round(dropRatio * 100);
-      void pushToUser(
-        item.userId,
-        "Price Drop on Your Wishlist! 🏷️",
-        `${product.title.slice(0, 50)} is now ${savePct}% cheaper. Grab it before it's gone!`,
-        { screen: "product", productId: String(item.productId) },
-      );
+    const cooldownCutoff = new Date(Date.now() - COOLDOWN_MS);
+    const inCooldown = item.priceDropNotifiedAt && item.priceDropNotifiedAt > cooldownCutoff;
 
-      await db.update(wishlistTable)
-        .set({ priceDropNotifiedAt: new Date() })
-        .where(eq(wishlistTable.id, item.id));
-
-      notified++;
+    if (!inCooldown) {
+      const dropRatio = (item.priceSnapshot - currentEffectivePrice) / item.priceSnapshot;
+      if (dropRatio >= DROP_THRESHOLD) {
+        const savePct = Math.round(dropRatio * 100);
+        void pushToUser(
+          item.userId,
+          "Price Drop on Your Wishlist! 🏷️",
+          `${product.title.slice(0, 50)} dropped ${savePct}% since yesterday. Grab it now!`,
+          { screen: "product", productId: String(item.productId) },
+        );
+        await db.update(wishlistTable)
+          .set({ priceDropNotifiedAt: new Date(), priceSnapshot: currentEffectivePrice })
+          .where(eq(wishlistTable.id, item.id));
+        notified++;
+        updated++;
+        continue;
+      }
     }
+
+    await db.update(wishlistTable)
+      .set({ priceSnapshot: currentEffectivePrice })
+      .where(eq(wishlistTable.id, item.id));
+    updated++;
   }
 
-  logger.info({ notified }, "Wishlist price-drop check complete");
+  logger.info({ checked: wishlistItems.length, notified, updated }, "Wishlist price-drop check complete");
 }
 
 async function sendReviewRequests(): Promise<void> {

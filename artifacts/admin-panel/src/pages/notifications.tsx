@@ -8,7 +8,7 @@ import { Bell, Send, Users, ShoppingBag, AlertCircle, RefreshCcw, Clock, Flame, 
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
-type Notif = { id: number; title: string; body: string; segment: string; sentCount: number; failedCount: number; createdAt: string };
+type Notif = { id: number; title: string; body: string; segment: string; sentCount: number; failedCount: number; fcmSent: number; fcmFailed: number; expoSent: number; expoFailed: number; channel: string; createdAt: string };
 
 const SEGMENTS: { value: SendNotificationRequestSegment; label: string; icon: React.ComponentType<{ className?: string }>; desc: string }[] = [
   { value: 'all', label: 'All Users', icon: Users, desc: 'Send to all registered users' },
@@ -209,9 +209,22 @@ export default function Notifications() {
                     </div>
                     <span className="text-xs bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded-full shrink-0 ml-3">{n.segment}</span>
                   </div>
-                  <div className="flex items-center gap-4 mt-2">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2">
                     <span className="text-xs text-green-400">✓ {n.sentCount} sent</span>
                     {n.failedCount > 0 && <span className="text-xs text-red-400">✗ {n.failedCount} failed</span>}
+                    {(n.fcmSent > 0 || n.fcmFailed > 0) && (
+                      <span className="text-xs text-orange-400 flex items-center gap-1">
+                        <Flame className="w-3 h-3" />
+                        FCM {n.fcmSent}/{n.fcmSent + n.fcmFailed}
+                        {n.channel === 'topic' && ' (topic)'}
+                      </span>
+                    )}
+                    {(n.expoSent > 0 || n.expoFailed > 0) && (
+                      <span className="text-xs text-blue-400 flex items-center gap-1">
+                        <Smartphone className="w-3 h-3" />
+                        Expo {n.expoSent}/{n.expoSent + n.expoFailed}
+                      </span>
+                    )}
                     <span className="text-xs text-muted-foreground">{new Date(n.createdAt).toLocaleString()}</span>
                   </div>
                 </div>

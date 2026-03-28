@@ -4,6 +4,8 @@ import type { Messaging } from "firebase-admin/messaging";
 let messagingInstance: Messaging | null = null;
 let initAttempted = false;
 
+const ALL_CUSTOMERS_TOPIC = "all_customers";
+
 async function getMessaging(): Promise<Messaging | null> {
   if (messagingInstance) return messagingInstance;
   if (initAttempted) return null;
@@ -30,6 +32,44 @@ async function getMessaging(): Promise<Messaging | null> {
 
 export function isFcmEnabled(): boolean {
   return Boolean(process.env.FIREBASE_SERVICE_ACCOUNT);
+}
+
+export async function subscribeTokenToAllCustomersTopic(token: string): Promise<void> {
+  try {
+    const msg = await getMessaging();
+    if (!msg) return;
+    await msg.subscribeToTopic([token], ALL_CUSTOMERS_TOPIC);
+    logger.debug({ token: token.slice(0, 20) }, "FCM token subscribed to all_customers topic");
+  } catch (err) {
+    logger.warn({ err: err instanceof Error ? err.message : String(err) }, "FCM topic subscribe error (non-fatal)");
+  }
+}
+
+export async function sendFcmTopicNotification(
+  title: string,
+  body: string,
+  data?: Record<string, string>,
+): Promise<{ sent: number; failed: number }> {
+  try {
+    const msg = await getMessaging();
+    if (!msg) return { sent: 0, failed: 0 };
+
+    await msg.send({
+      topic: ALL_CUSTOMERS_TOPIC,
+      notification: { title, body },
+      android: {
+        priority: "high",
+        notification: { sound: "default", channelId: "default" },
+      },
+      data: data ?? {},
+    });
+
+    logger.info({ topic: ALL_CUSTOMERS_TOPIC, title }, "FCM topic notification sent");
+    return { sent: 1, failed: 0 };
+  } catch (err) {
+    logger.warn({ err: err instanceof Error ? err.message : String(err) }, "FCM topic send error (non-fatal)");
+    return { sent: 0, failed: 1 };
+  }
 }
 
 export async function sendFcmNotification(

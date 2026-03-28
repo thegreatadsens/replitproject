@@ -28,12 +28,22 @@ router.post("/admin/notifications/send", requireAdmin, async (req, res): Promise
   const pushSegment = segment as PushSegment;
   let sent = 0;
   let failed = 0;
+  let fcmSent = 0;
+  let fcmFailed = 0;
+  let expoSent = 0;
+  let expoFailed = 0;
+  let channel: string = "mixed";
   let totalTargeted = 0;
 
   if (!scheduledAt) {
     const result = await pushToSegment(pushSegment, title, body, { segment });
     sent = result.sent;
     failed = result.failed;
+    fcmSent = result.fcmSent;
+    fcmFailed = result.fcmFailed;
+    expoSent = result.expoSent;
+    expoFailed = result.expoFailed;
+    channel = result.channel;
     totalTargeted = sent + failed;
   } else {
     const usersCount = await db
@@ -50,14 +60,24 @@ router.post("/admin/notifications/send", requireAdmin, async (req, res): Promise
     segment,
     sentCount: sent,
     failedCount: failed,
+    fcmSent,
+    fcmFailed,
+    expoSent,
+    expoFailed,
+    channel,
     scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
   });
 
-  logger.info({ title, segment, sent, failed, totalTargeted, scheduledAt }, "Admin push notification dispatched");
+  logger.info({ title, segment, sent, failed, fcmSent, expoSent, channel, scheduledAt }, "Admin push notification dispatched");
 
   res.json({
     sent,
     failed,
+    fcmSent,
+    fcmFailed,
+    expoSent,
+    expoFailed,
+    channel,
     totalTargeted,
     message: scheduledAt
       ? `Notification scheduled for ${totalTargeted} users`
@@ -78,6 +98,11 @@ router.get("/admin/notifications", requireAdmin, async (_req, res): Promise<void
       segment: n.segment,
       sentCount: n.sentCount,
       failedCount: n.failedCount,
+      fcmSent: n.fcmSent,
+      fcmFailed: n.fcmFailed,
+      expoSent: n.expoSent,
+      expoFailed: n.expoFailed,
+      channel: n.channel,
       scheduledAt: n.scheduledAt?.toISOString() ?? null,
       createdAt: n.createdAt.toISOString(),
     }))

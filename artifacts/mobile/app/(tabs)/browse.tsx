@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, FlatList, TextInput, Pressable, ScrollView, Pla
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useListProducts, useListCategories, useGetWishlist, useAddToWishlist, useRemoveFromWishlist, getGetWishlistQueryKey } from '@workspace/api-client-react';
+import { useListProducts, useListCategories, useGetWishlist, useAddToWishlist, useRemoveFromWishlist, getGetWishlistQueryKey, ListProductsSortBy } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ProductCard } from '@/components/ProductCard';
 import { SkeletonCard } from '@/components/SkeletonCard';
@@ -54,8 +54,8 @@ export default function BrowseScreen() {
     limit: 20,
     search: search || undefined,
     category: selectedCategory ?? undefined,
-    sortBy: selectedSort || undefined,
-  } as any);
+    sortBy: (selectedSort || undefined) as ListProductsSortBy | undefined,
+  });
 
   useEffect(() => {
     if (!data) return;

@@ -54,14 +54,17 @@ lib/
 ### Environment Variables
 - `DATABASE_URL` — PostgreSQL connection string (auto-configured by Replit)
 - `EXPO_PUBLIC_DOMAIN` — Replit domain for API calls from mobile (auto-set in workflow)
-- `JWT_SECRET` — Must be set as a secret (no fallback in code)
+- `JWT_SECRET` — Set as Replit shared environment variable (NOT committed to .replit)
+- `ADMIN_EMAIL` — (Optional) Override seed admin email; required in production
+- `ADMIN_PASSWORD` — (Optional) Override seed admin password; required in production
 
 ### API Auth
 - Admin: `POST /api/admin/login` → JWT stored in localStorage
 - Customer: `POST /api/auth/register`, `POST /api/auth/login` → JWT stored in AsyncStorage
 
-### Seed Credentials
-- Admin: `admin@mobishop.com` / `admin123`
+### Seed Credentials (Development only)
+- In development: falls back to `admin@mobishop.com` / `admin123` if env vars not set
+- In production: ADMIN_EMAIL + ADMIN_PASSWORD env vars MUST be set; seeding skipped if missing
 
 ### Code Generation
 API client is generated with Orval from OpenAPI spec:
@@ -105,3 +108,6 @@ pnpm --filter @workspace/api-client-react run codegen
 - `SendNotificationRequestSegment`, `CouponRequestType`, `BannerRequestLinkType` types used directly
 - `RemoteConfig` type used for settings page (no casts); field names aligned to schema
 - All admin pages pass clean `tsc --noEmit` (exit code 0)
+- Mobile app: `tsc --noEmit` exit code 0 (all screens, contexts, components)
+- Generated api.ts: all query hooks use `Partial<UseQueryOptions<>>` (66 occurrences) to avoid required `queryKey` misuse
+- `browse.tsx`: `ListProductsSortBy` imported and used for proper sort param typing (no `as any`)

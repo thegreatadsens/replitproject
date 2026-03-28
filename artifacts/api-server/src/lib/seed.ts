@@ -25,14 +25,23 @@ export async function seed() {
 
     logger.info("Seeding database...");
 
-    const passwordHash = await bcrypt.hash("admin123", 10);
-    await db.insert(adminUsersTable).values({
-      name: "Admin",
-      email: "admin@mobishop.com",
-      passwordHash,
-      role: "admin",
-      isActive: true,
-    }).onConflictDoNothing();
+    const isProduction = process.env.NODE_ENV === "production";
+    const adminEmail = process.env.ADMIN_EMAIL ?? (isProduction ? null : "admin@mobishop.com");
+    const adminPassword = process.env.ADMIN_PASSWORD ?? (isProduction ? null : "admin123");
+
+    if (adminEmail && adminPassword) {
+      const passwordHash = await bcrypt.hash(adminPassword, 10);
+      await db.insert(adminUsersTable).values({
+        name: "Admin",
+        email: adminEmail,
+        passwordHash,
+        role: "admin",
+        isActive: true,
+      }).onConflictDoNothing();
+      logger.info({ adminEmail }, "Admin account seeded");
+    } else {
+      logger.warn("ADMIN_EMAIL/ADMIN_PASSWORD not set in production — skipping admin account seeding. Set these env vars to create the initial admin.");
+    }
 
     await db.insert(categoriesTable).values([
       { name: "Phone Cases", iconUrl: null, color: "#FF6B6B", sortOrder: 1, isVisible: true },

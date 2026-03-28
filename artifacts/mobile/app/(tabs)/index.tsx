@@ -8,7 +8,7 @@ import {
   useGetRemoteConfig, useListProducts, useListCategories,
   useGetWishlist, useAddToWishlist, useRemoveFromWishlist, getGetWishlistQueryKey,
 } from '@workspace/api-client-react';
-import type { AppSection } from '@workspace/api-client-react';
+import type { AppSection, ListProductsParams, ListProductsSection, ListProductsSortBy } from '@workspace/api-client-react';
 import { BannerCarousel } from '@/components/BannerCarousel';
 import { ProductCard } from '@/components/ProductCard';
 import { SkeletonCard, SkeletonBanner } from '@/components/SkeletonCard';
@@ -27,16 +27,19 @@ function SectionRow({ section }: { section: AppSection }) {
   const addWish = useAddToWishlist();
   const removeWish = useRemoveFromWishlist();
 
-  const sectionMap: Record<string, Record<string, unknown>> = {
-    flash_sale: { sortBy: 'discount', onSale: true },
-    new_arrivals: { section: 'new_arrivals', sortBy: 'newest' },
-    best_sellers: { section: 'best_sellers', sortBy: 'popularity' },
-    trending: { section: 'trending', sortBy: 'popularity' },
-    featured: { section: 'featured', featured: true },
+  const sectionMap: Record<string, Partial<ListProductsParams>> = {
+    flash_sale: { sortBy: 'discount' as ListProductsSortBy, onSale: true },
+    new_arrivals: { section: 'new_arrivals' as ListProductsSection, sortBy: 'newest' as ListProductsSortBy },
+    best_sellers: { section: 'best_sellers' as ListProductsSection, sortBy: 'popularity' as ListProductsSortBy },
+    trending: { section: 'trending' as ListProductsSection, sortBy: 'popularity' as ListProductsSortBy },
+    featured: { section: 'featured' as ListProductsSection, featured: true },
+  };
+  const sortMap: Record<string, string> = {
+    flash_sale: 'discount', new_arrivals: 'newest', best_sellers: 'popularity', trending: 'popularity', featured: '',
   };
 
-  const queryParams = sectionMap[section.key] ?? { sortBy: 'newest' };
-  const { data, isLoading } = useListProducts({ limit: section.productLimit, ...queryParams } as any);
+  const queryParams = sectionMap[section.key] ?? { sortBy: 'newest' as ListProductsSortBy };
+  const { data, isLoading } = useListProducts({ limit: section.productLimit, ...queryParams });
 
   const toggleWish = (productId: number) => {
     if (!isAuthenticated) { router.push('/auth/login'); return; }

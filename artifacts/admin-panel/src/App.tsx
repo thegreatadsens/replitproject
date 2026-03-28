@@ -20,6 +20,7 @@ import Notifications from "@/pages/notifications";
 import Shipping from "@/pages/shipping";
 import Payments from "@/pages/payments";
 import Settings from "@/pages/settings";
+import ProfitCalculator from "@/pages/profit-calculator";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -89,6 +90,9 @@ function Router() {
       </Route>
       <Route path="/settings">
         <ProtectedRoute component={Settings} />
+      </Route>
+      <Route path="/profit-calculator">
+        <ProtectedRoute component={ProfitCalculator} />
       </Route>
 
       <Route component={NotFound} />

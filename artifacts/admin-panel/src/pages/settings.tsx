@@ -3,9 +3,20 @@ import { useAdminGetConfig, useAdminUpdateConfig, useAdminListSections, useAdmin
 import type { AppSection } from "@workspace/api-client-react";
 import { getAuthRequestOptions } from "@/lib/utils";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { Store, Save, ToggleLeft, ToggleRight, RefreshCw, Globe, Smartphone } from "lucide-react";
+import { Store, Save, ToggleLeft, ToggleRight, RefreshCw, Globe, Smartphone, Landmark } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+
+interface BankDetails {
+  bankName: string;
+  accountTitle: string;
+  accountNumber: string;
+  iban: string;
+  swiftCode: string;
+  branch: string;
+}
+
+const EMPTY_BANK: BankDetails = { bankName: '', accountTitle: '', accountNumber: '', iban: '', swiftCode: '', branch: '' };
 
 export default function Settings() {
   const qc = useQueryClient();
@@ -24,6 +35,8 @@ export default function Settings() {
   const [sections, setSections] = useState<AppSection[]>([]);
   const [storeChanged, setStoreChanged] = useState(false);
   const [sectionsChanged, setSectionsChanged] = useState(false);
+  const [bank, setBank] = useState<BankDetails>(EMPTY_BANK);
+  const [bankChanged, setBankChanged] = useState(false);
 
   useEffect(() => {
     if (config) {
@@ -31,6 +44,8 @@ export default function Settings() {
       setTagline(config.store?.tagline ?? '');
       setSupportEmail(config.store?.contactEmail ?? '');
       setSupportPhone(config.store?.contactPhone ?? '');
+      const bd = (config as unknown as Record<string, unknown>).bankDetails as BankDetails | undefined;
+      if (bd) setBank({ bankName: bd.bankName ?? '', accountTitle: bd.accountTitle ?? '', accountNumber: bd.accountNumber ?? '', iban: bd.iban ?? '', swiftCode: bd.swiftCode ?? '', branch: bd.branch ?? '' });
     }
   }, [config]);
 
@@ -47,6 +62,15 @@ export default function Settings() {
       onSuccess: () => { setStoreChanged(false); toast({ title: 'Store settings saved!' }); },
     });
   };
+
+  const saveBank = () => {
+    if (!config) return;
+    updateConfig.mutate({ data: { ...config, bankDetails: bank } as Parameters<typeof updateConfig.mutate>[0]['data'] }, {
+      onSuccess: () => { setBankChanged(false); toast({ title: 'Bank details saved!' }); },
+    });
+  };
+
+  const setB = (key: keyof BankDetails) => (val: string) => { setBank(p => ({ ...p, [key]: val })); setBankChanged(true); };
 
   const saveSections = () => {
     updateSections.mutate({ data: sections }, {
@@ -180,6 +204,48 @@ export default function Settings() {
                   {[4, 6, 8, 10, 12].map(n => <option key={n} value={n}>{n}</option>)}
                 </select>
               </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Bank Transfer Details */}
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+        <div className="flex justify-between items-center">
+          <div>
+            <h3 className="text-white font-semibold flex items-center gap-2">
+              <Landmark className="w-4 h-4 text-primary" /> Bank Transfer Details
+            </h3>
+            <p className="text-muted-foreground text-xs mt-0.5">Shown to customers who choose Bank Transfer at checkout</p>
+          </div>
+          {bankChanged && (
+            <button
+              onClick={saveBank}
+              disabled={updateConfig.isPending}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium flex items-center gap-2 shadow-lg shadow-primary/20 disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" /> {updateConfig.isPending ? 'Saving...' : 'Save'}
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {([
+            { key: 'bankName', label: 'Bank Name', placeholder: 'e.g. HBL, Meezan Bank' },
+            { key: 'accountTitle', label: 'Account Title', placeholder: 'e.g. MobiShop Pvt Ltd' },
+            { key: 'accountNumber', label: 'Account Number', placeholder: 'e.g. 0001234567890101' },
+            { key: 'iban', label: 'IBAN', placeholder: 'e.g. PK36ALFA0001234567890101' },
+            { key: 'swiftCode', label: 'SWIFT / BIC Code', placeholder: 'e.g. ALFAPKKA' },
+            { key: 'branch', label: 'Branch', placeholder: 'e.g. Gulshan-e-Iqbal, Karachi' },
+          ] as { key: keyof BankDetails; label: string; placeholder: string }[]).map(f => (
+            <div key={f.key}>
+              <label className="text-xs text-muted-foreground mb-1 block">{f.label}</label>
+              <input
+                type="text"
+                value={bank[f.key]}
+                onChange={e => setB(f.key)(e.target.value)}
+                placeholder={f.placeholder}
+                className="w-full bg-background border border-border rounded-xl px-4 py-2 text-sm text-white placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary"
+              />
             </div>
           ))}
         </div>

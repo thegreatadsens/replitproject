@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator, Alert, Platform, KeyboardAvoidingView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -11,6 +11,8 @@ import { C, formatPrice } from '@/constants/colors';
 import { useGeo } from '@/context/GeoContext';
 import { useCart } from '@/context/CartContext';
 import type { Address } from '@workspace/api-client-react';
+
+interface BankDetails { bankName?: string; accountTitle?: string; accountNumber?: string; iban?: string; swiftCode?: string; branch?: string; }
 
 const PAYMENT_METHODS_MAP: Record<string, { label: string; icon: keyof typeof Feather.glyphMap }> = {
   jazzcash:     { label: 'JazzCash',          icon: 'smartphone' },
@@ -45,6 +47,13 @@ export default function CheckoutScreen() {
   const [notes, setNotes] = useState('');
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [bankDetails, setBankDetails] = useState<BankDetails | null>(null);
+
+  useEffect(() => {
+    customFetch<{ bankDetails?: BankDetails }>('/api/app/config').then(cfg => {
+      if (cfg?.bankDetails && Object.keys(cfg.bankDetails).length > 0) setBankDetails(cfg.bankDetails);
+    }).catch(() => {});
+  }, []);
 
   // Address form state
   const [addrFullName, setAddrFullName] = useState('');
@@ -118,9 +127,26 @@ export default function CheckoutScreen() {
       }, {
         onSuccess: (order) => {
           qc.invalidateQueries({ queryKey: getGetCartQueryKey() });
-          Alert.alert('Order Placed!', `Order #${order.id} has been placed successfully.`, [
-            { text: 'View Order', onPress: () => router.replace(`/orders/${order.id}`) },
-          ]);
+          if (selectedPayment === 'bank_transfer' && bankDetails) {
+            const bd = bankDetails;
+            const lines = [
+              `Order #${order.id} placed! Please transfer the payment to:`,
+              '',
+              bd.bankName ? `Bank: ${bd.bankName}` : '',
+              bd.accountTitle ? `Account: ${bd.accountTitle}` : '',
+              bd.accountNumber ? `Number: ${bd.accountNumber}` : '',
+              bd.iban ? `IBAN: ${bd.iban}` : '',
+              bd.swiftCode ? `SWIFT: ${bd.swiftCode}` : '',
+              bd.branch ? `Branch: ${bd.branch}` : '',
+            ].filter(Boolean).join('\n');
+            Alert.alert('Bank Transfer Details', lines, [
+              { text: 'View Order', onPress: () => router.replace(`/orders/${order.id}`) },
+            ]);
+          } else {
+            Alert.alert('Order Placed!', `Order #${order.id} has been placed successfully.`, [
+              { text: 'View Order', onPress: () => router.replace(`/orders/${order.id}`) },
+            ]);
+          }
           resolve();
         },
         onError: (err: { data?: unknown }) => {

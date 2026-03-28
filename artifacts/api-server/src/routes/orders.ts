@@ -180,7 +180,7 @@ router.post("/orders", requireAuth, async (req, res): Promise<void> => {
     }).then(wooOrderId => {
       if (wooOrderId) {
         db.update(ordersTable)
-          .set({ woocommerceOrderId: wooOrderId })
+          .set({ woocommerceOrderId: parseInt(wooOrderId, 10) })
           .where(eq(ordersTable.id, order.id))
           .catch((err: unknown) => {
             const msg = err instanceof Error ? err.message : String(err);

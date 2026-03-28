@@ -38,6 +38,8 @@ router.get("/config", async (_req, res): Promise<void> => {
 
   const themeRaw = configs.find(c => c.key === "theme")?.value;
   const storeRaw = configs.find(c => c.key === "store")?.value;
+  const bankDetailsRaw = configs.find(c => c.key === "bank_details")?.value;
+  const bankDetails = bankDetailsRaw ? JSON.parse(bankDetailsRaw) : {};
 
   const theme = themeRaw ? JSON.parse(themeRaw) : {
     primaryColor: "#FF6B35", secondaryColor: "#2C3E50",
@@ -54,6 +56,7 @@ router.get("/config", async (_req, res): Promise<void> => {
   res.json({
     theme,
     store,
+    bankDetails,
     banners: banners.map(b => ({
       id: b.id, imageUrl: b.imageUrl, linkType: b.linkType, linkValue: b.linkValue,
       sortOrder: b.sortOrder, isActive: b.isActive,

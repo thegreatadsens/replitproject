@@ -14,7 +14,8 @@ import {
   CreditCard, 
   Settings,
   LogOut,
-  Smartphone
+  Smartphone,
+  Calculator
 } from "lucide-react";
 import { clearAuthToken } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ const navGroups = [
       { icon: ShoppingCart, label: "Orders", href: "/orders" },
       { icon: Users, label: "Customers", href: "/customers" },
       { icon: Ticket, label: "Coupons", href: "/coupons" },
+      { icon: Calculator, label: "Profit Calculator", href: "/profit-calculator" },
     ]
   },
   {

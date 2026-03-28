@@ -65,7 +65,7 @@ export default function ProfileScreen() {
         <View style={styles.section}>
           <MenuItem icon="package" label="My Orders" onPress={() => router.push('/orders')} />
           <MenuItem icon="heart" label="Wishlist" onPress={() => router.push('/wishlist')} />
-          <MenuItem icon="map-pin" label="Saved Addresses" onPress={() => {}} />
+          <MenuItem icon="map-pin" label="Saved Addresses" onPress={() => router.push('/addresses')} />
         </View>
 
         <View style={styles.section}>

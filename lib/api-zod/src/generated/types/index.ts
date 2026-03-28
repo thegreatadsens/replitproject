@@ -49,7 +49,6 @@ export * from "./customerProfile";
 export * from "./errorResponse";
 export * from "./geoInfo";
 export * from "./getProductCurrency";
-export * from "./getProductParams";
 export * from "./getRevenueChartParams";
 export * from "./getSyncLogsParams";
 export * from "./healthStatus";

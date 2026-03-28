@@ -10,6 +10,7 @@ import { ProductCard } from '@/components/ProductCard';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { EmptyState } from '@/components/EmptyState';
 import { C, TAB_BAR_HEIGHT, WEB_TOP_INSET } from '@/constants/colors';
+import { ms, sp } from '@/utils/scale';
 import { useGeo } from '@/context/GeoContext';
 import { useAuth } from '@/context/AuthContext';
 import type { ProductCard as ProductCardType } from '@workspace/api-client-react';
@@ -195,15 +196,15 @@ export default function BrowseScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
-  searchRow: { paddingHorizontal: 16, paddingBottom: 12 },
-  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.bgCard, borderRadius: 12, paddingHorizontal: 14, height: 44, gap: 10, borderWidth: 1, borderColor: C.border },
-  searchInput: { flex: 1, color: C.text, fontSize: 15, fontFamily: 'Inter_400Regular' },
-  filterScroll: { paddingHorizontal: 16, gap: 8, paddingBottom: 12 },
-  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: C.bgCard, borderWidth: 1, borderColor: C.border },
+  searchRow: { paddingHorizontal: ms(16), paddingBottom: ms(12) },
+  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.bgCard, borderRadius: ms(12), paddingHorizontal: ms(14), height: ms(44), gap: ms(10), borderWidth: 1, borderColor: C.border },
+  searchInput: { flex: 1, color: C.text, fontSize: sp(15), fontFamily: 'Inter_400Regular' },
+  filterScroll: { paddingHorizontal: ms(16), gap: ms(8), paddingBottom: ms(12) },
+  chip: { paddingHorizontal: ms(14), paddingVertical: ms(7), borderRadius: ms(20), backgroundColor: C.bgCard, borderWidth: 1, borderColor: C.border },
   chipActive: { backgroundColor: C.primary, borderColor: C.primary },
-  chipText: { color: C.textSecondary, fontSize: 13, fontFamily: 'Inter_500Medium' },
+  chipText: { color: C.textSecondary, fontSize: sp(13), fontFamily: 'Inter_500Medium' },
   chipTextActive: { color: C.white },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16 },
-  flatContent: { paddingHorizontal: 16, paddingTop: 4 },
-  row: { gap: 12, marginBottom: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: ms(12), paddingHorizontal: ms(16) },
+  flatContent: { paddingHorizontal: ms(16), paddingTop: ms(4) },
+  row: { gap: ms(12), marginBottom: ms(12) },
 });

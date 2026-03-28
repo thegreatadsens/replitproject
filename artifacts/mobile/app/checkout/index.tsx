@@ -328,11 +328,11 @@ export default function CheckoutScreen() {
 
         {showAddAddress && (
           <View style={styles.addrForm}>
-            <TextInput style={styles.input} placeholder="Full Name *" placeholderTextColor={C.textMuted} value={addrFullName} onChangeText={setAddrFullName} />
-            <TextInput style={styles.input} placeholder="Phone *" placeholderTextColor={C.textMuted} value={addrPhone} onChangeText={setAddrPhone} keyboardType="phone-pad" />
-            <TextInput style={styles.input} placeholder="Address Line 1 *" placeholderTextColor={C.textMuted} value={addrLine1} onChangeText={setAddrLine1} />
-            <TextInput style={styles.input} placeholder="City *" placeholderTextColor={C.textMuted} value={addrCity} onChangeText={setAddrCity} />
-            <TextInput style={styles.input} placeholder="Country (e.g. PK)" placeholderTextColor={C.textMuted} value={addrCountry} onChangeText={setAddrCountry} autoCapitalize="characters" maxLength={2} />
+            <TextInput style={styles.input} placeholder={t('checkout.addrFullName')} placeholderTextColor={C.textMuted} value={addrFullName} onChangeText={setAddrFullName} />
+            <TextInput style={styles.input} placeholder={t('checkout.addrPhone')} placeholderTextColor={C.textMuted} value={addrPhone} onChangeText={setAddrPhone} keyboardType="phone-pad" />
+            <TextInput style={styles.input} placeholder={t('checkout.addrLine1')} placeholderTextColor={C.textMuted} value={addrLine1} onChangeText={setAddrLine1} />
+            <TextInput style={styles.input} placeholder={t('checkout.addrCity')} placeholderTextColor={C.textMuted} value={addrCity} onChangeText={setAddrCity} />
+            <TextInput style={styles.input} placeholder={t('checkout.addrCountry')} placeholderTextColor={C.textMuted} value={addrCountry} onChangeText={setAddrCountry} autoCapitalize="characters" maxLength={2} />
             <Pressable onPress={handleSaveAddress} style={styles.saveAddrBtn} disabled={addAddress.isPending}>
               <Text style={styles.saveAddrText}>{addAddress.isPending ? t('checkout.saving') : t('checkout.saveAddress')}</Text>
             </Pressable>

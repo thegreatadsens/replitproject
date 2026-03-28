@@ -3,10 +3,12 @@ import { View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator, Alert,
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { useTranslation } from 'react-i18next';
 import { C } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
 
 export default function RegisterScreen() {
+  const { t } = useTranslation();
   const { register } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -17,11 +19,11 @@ export default function RegisterScreen() {
 
   const handleRegister = async () => {
     if (!name.trim() || !email.trim() || !password.trim()) {
-      Alert.alert('Error', 'Please fill name, email and password');
+      Alert.alert(t('common.error'), t('auth.fillRequired'));
       return;
     }
     if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters');
+      Alert.alert(t('common.error'), t('auth.passwordMinLength'));
       return;
     }
     setLoading(true);
@@ -31,7 +33,7 @@ export default function RegisterScreen() {
       router.back();
     } catch (err: unknown) {
       const e = err as { data?: { error?: string }; message?: string };
-      Alert.alert('Registration Failed', e?.data?.error ?? e?.message ?? 'Failed to create account');
+      Alert.alert(t('auth.registrationFailed'), e?.data?.error ?? e?.message ?? t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -45,7 +47,7 @@ export default function RegisterScreen() {
             <Feather name="smartphone" size={32} color={C.white} />
           </View>
           <Text style={styles.logoText}>MobiShop</Text>
-          <Text style={styles.tagline}>Create your account</Text>
+          <Text style={styles.tagline}>{t('auth.createYourAccount')}</Text>
         </View>
 
         <View style={styles.form}>
@@ -53,7 +55,7 @@ export default function RegisterScreen() {
             <Feather name="user" size={18} color={C.textMuted} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Full Name *"
+              placeholder={t('auth.fullNamePlaceholder')}
               placeholderTextColor={C.textMuted}
               value={name}
               onChangeText={setName}
@@ -66,7 +68,7 @@ export default function RegisterScreen() {
             <Feather name="mail" size={18} color={C.textMuted} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Email Address *"
+              placeholder={t('auth.emailPlaceholder')}
               placeholderTextColor={C.textMuted}
               value={email}
               onChangeText={setEmail}
@@ -80,7 +82,7 @@ export default function RegisterScreen() {
             <Feather name="phone" size={18} color={C.textMuted} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Phone Number (optional)"
+              placeholder={t('auth.phoneOptional')}
               placeholderTextColor={C.textMuted}
               value={phone}
               onChangeText={setPhone}
@@ -93,7 +95,7 @@ export default function RegisterScreen() {
             <Feather name="lock" size={18} color={C.textMuted} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Password *"
+              placeholder={t('auth.passwordPlaceholder')}
               placeholderTextColor={C.textMuted}
               value={password}
               onChangeText={setPassword}
@@ -109,15 +111,15 @@ export default function RegisterScreen() {
             {loading ? (
               <ActivityIndicator color={C.white} />
             ) : (
-              <Text style={styles.registerBtnText}>Create Account</Text>
+              <Text style={styles.registerBtnText}>{t('auth.createAccountBtn')}</Text>
             )}
           </Pressable>
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Already have an account?</Text>
+          <Text style={styles.footerText}>{t('auth.alreadyHaveAccount')}</Text>
           <Pressable onPress={() => router.replace('/auth/login')}>
-            <Text style={styles.footerLink}> Sign in</Text>
+            <Text style={styles.footerLink}> {t('auth.signInLink')}</Text>
           </Pressable>
         </View>
       </ScrollView>

@@ -4,10 +4,12 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import { useTranslation } from 'react-i18next';
 import { C } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
 
 export default function LoginScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { login } = useAuth();
   const [email, setEmail] = useState('');
@@ -17,7 +19,7 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
-      Alert.alert('Error', 'Please enter email and password');
+      Alert.alert(t('common.error'), t('auth.enterEmailPassword'));
       return;
     }
     setLoading(true);
@@ -27,7 +29,7 @@ export default function LoginScreen() {
       router.back();
     } catch (err: unknown) {
       const e = err as { data?: { error?: string }; message?: string };
-      Alert.alert('Sign In Failed', e?.data?.error ?? e?.message ?? 'Invalid credentials');
+      Alert.alert(t('auth.signInFailed'), e?.data?.error ?? e?.message ?? t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -41,7 +43,7 @@ export default function LoginScreen() {
             <Feather name="smartphone" size={32} color={C.white} />
           </View>
           <Text style={styles.logoText}>MobiShop</Text>
-          <Text style={styles.tagline}>Sign in to your account</Text>
+          <Text style={styles.tagline}>{t('auth.signInToAccount')}</Text>
         </View>
 
         <View style={styles.form}>
@@ -49,7 +51,7 @@ export default function LoginScreen() {
             <Feather name="mail" size={18} color={C.textMuted} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Email address"
+              placeholder={t('auth.emailPlaceholder')}
               placeholderTextColor={C.textMuted}
               value={email}
               onChangeText={setEmail}
@@ -63,7 +65,7 @@ export default function LoginScreen() {
             <Feather name="lock" size={18} color={C.textMuted} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Password"
+              placeholder={t('auth.passwordPlaceholder')}
               placeholderTextColor={C.textMuted}
               value={password}
               onChangeText={setPassword}
@@ -79,15 +81,15 @@ export default function LoginScreen() {
             {loading ? (
               <ActivityIndicator color={C.white} />
             ) : (
-              <Text style={styles.loginBtnText}>Sign In</Text>
+              <Text style={styles.loginBtnText}>{t('auth.signIn')}</Text>
             )}
           </Pressable>
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Don't have an account?</Text>
+          <Text style={styles.footerText}>{t('auth.dontHaveAccount')}</Text>
           <Pressable onPress={() => router.replace('/auth/register')}>
-            <Text style={styles.footerLink}> Create account</Text>
+            <Text style={styles.footerLink}> {t('auth.createAccountLink')}</Text>
           </Pressable>
         </View>
       </ScrollView>

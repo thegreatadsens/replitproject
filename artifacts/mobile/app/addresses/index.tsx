@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, Alert, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useGetCustomerAddresses, useDeleteCustomerAddress, getGetCustomerAddressesQueryKey } from '@workspace/api-client-react';
 import type { Address } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,6 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import { EmptyState } from '@/components/EmptyState';
 
 export default function AddressesScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { isAuthenticated } = useAuth();
   const qc = useQueryClient();
@@ -22,10 +24,10 @@ export default function AddressesScreen() {
   useFocusEffect(React.useCallback(() => { void refetch(); }, [refetch]));
 
   const handleDelete = (id: number) => {
-    Alert.alert('Remove Address', 'Remove this address?', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('address.removeAddress'), t('address.removeConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Remove', style: 'destructive',
+        text: t('common.remove'), style: 'destructive',
         onPress: async () => {
           setDeleting(id);
           try {
@@ -45,7 +47,7 @@ export default function AddressesScreen() {
         <View style={styles.cardLeft}>
           {item.isDefault && (
             <View style={styles.defaultBadge}>
-              <Text style={styles.defaultBadgeText}>Default</Text>
+              <Text style={styles.defaultBadgeText}>{t('address.default')}</Text>
             </View>
           )}
           <Text style={styles.name}>{item.fullName}</Text>
@@ -83,7 +85,7 @@ export default function AddressesScreen() {
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Feather name="arrow-left" size={ms(22)} color={C.text} />
         </Pressable>
-        <Text style={styles.title}>My Addresses</Text>
+        <Text style={styles.title}>{t('address.myAddresses')}</Text>
         <Pressable
           style={styles.addBtn}
           onPress={() => router.push('/addresses/form')}
@@ -97,9 +99,9 @@ export default function AddressesScreen() {
       ) : !addresses?.length ? (
         <EmptyState
           icon="map-pin"
-          title="No addresses saved"
-          subtitle="Add a delivery address for faster checkout"
-          actionLabel="Add Address"
+          title={t('address.noAddresses')}
+          subtitle={t('address.noAddressesSubtitle')}
+          actionLabel={t('address.addAddress')}
           onAction={() => router.push('/addresses/form')}
         />
       ) : (

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, FlatList, Platform } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useGetWishlist, useRemoveFromWishlist, getGetWishlistQueryKey } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ProductCard } from '@/components/ProductCard';
@@ -12,6 +13,7 @@ import { useGeo } from '@/context/GeoContext';
 import { useAuth } from '@/context/AuthContext';
 
 export default function WishlistScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === 'web';
   const topPad = isWeb ? WEB_TOP_INSET : insets.top;
@@ -30,9 +32,9 @@ export default function WishlistScreen() {
     return (
       <View style={[styles.container, { paddingTop: topPad }]}>
         <View style={styles.header}>
-          <Text style={styles.title}>Wishlist</Text>
+          <Text style={styles.title}>{t('wishlist.title')}</Text>
         </View>
-        <EmptyState icon="heart" title="Sign in to view wishlist" subtitle="Save products for later by signing in" actionLabel="Sign In" onAction={() => router.push('/auth/login')} />
+        <EmptyState icon="heart" title={t('wishlist.signInToView')} subtitle={t('wishlist.signInSubtitle')} actionLabel={t('auth.signIn')} onAction={() => router.push('/auth/login')} />
       </View>
     );
   }
@@ -42,8 +44,8 @@ export default function WishlistScreen() {
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Wishlist</Text>
-        {items.length > 0 && <Text style={styles.count}>{items.length} items</Text>}
+        <Text style={styles.title}>{t('wishlist.title')}</Text>
+        {items.length > 0 && <Text style={styles.count}>{t('wishlist.itemCount', { count: items.length })}</Text>}
       </View>
 
       {isLoading ? (
@@ -51,7 +53,7 @@ export default function WishlistScreen() {
           {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
         </View>
       ) : items.length === 0 ? (
-        <EmptyState icon="heart" title="No saved items" subtitle="Tap the heart on any product to save it" actionLabel="Browse Products" onAction={() => router.push('/browse')} />
+        <EmptyState icon="heart" title={t('wishlist.empty')} subtitle={t('wishlist.emptySubtitle')} actionLabel={t('wishlist.browseProducts')} onAction={() => router.push('/browse')} />
       ) : (
         <FlatList
           data={items}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, Platform } from 'react-native';
 import { router, useLocalSearchParams, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useListProducts, useListCategories, useGetWishlist, useAddToWishlist, useRemoveFromWishlist, getGetWishlistQueryKey } from '@workspace/api-client-react';
 import type { ListProductsCurrency } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,6 +13,7 @@ import { useGeo } from '@/context/GeoContext';
 import { useAuth } from '@/context/AuthContext';
 
 export default function CategoryScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const categoryId = parseInt(id ?? '0');
   const { currency } = useGeo();
@@ -41,14 +43,14 @@ export default function CategoryScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ headerTitle: category?.name ?? 'Products' }} />
+      <Stack.Screen options={{ headerTitle: category?.name ?? t('categories.title') }} />
       <View style={styles.container}>
         {isLoading ? (
           <View style={styles.grid}>
             {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
           </View>
         ) : items.length === 0 ? (
-          <EmptyState icon="package" title="No products" subtitle="No products in this category yet" />
+          <EmptyState icon="package" title={t('categories.noProducts')} subtitle={t('categories.noProductsSubtitle')} />
         ) : (
           <FlatList
             data={items}

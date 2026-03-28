@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Switch, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import {
   useGetCustomerAddresses, useAddCustomerAddress, customFetch,
   getGetCustomerAddressesQueryKey,
@@ -69,6 +70,7 @@ const fStyles = StyleSheet.create({
 });
 
 export default function AddressFormScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEditing = !!id;
@@ -105,7 +107,7 @@ export default function AddressFormScreen() {
 
   const handleSave = async () => {
     if (!form.fullName.trim() || !form.phone.trim() || !form.addressLine1.trim() || !form.city.trim() || !form.country.trim()) {
-      Alert.alert('Missing Fields', 'Please fill in all required fields.');
+      Alert.alert(t('common.error'), t('address.missingFields'));
       return;
     }
     setSaving(true);
@@ -131,7 +133,7 @@ export default function AddressFormScreen() {
       await qc.invalidateQueries({ queryKey: getGetCustomerAddressesQueryKey() });
       router.back();
     } catch (e) {
-      Alert.alert('Error', 'Failed to save address. Please try again.');
+      Alert.alert(t('common.error'), t('address.failedSave'));
     } finally {
       setSaving(false);
     }
@@ -143,7 +145,7 @@ export default function AddressFormScreen() {
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Feather name="arrow-left" size={ms(22)} color={C.text} />
         </Pressable>
-        <Text style={styles.title}>{isEditing ? 'Edit Address' : 'Add Address'}</Text>
+        <Text style={styles.title}>{isEditing ? t('address.editAddress') : t('address.addAddress')}</Text>
         <View style={{ width: ms(36) }} />
       </View>
 
@@ -153,32 +155,32 @@ export default function AddressFormScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Field label="Full Name" value={form.fullName} onChange={set('fullName')} placeholder="John Doe" required />
-        <Field label="Phone Number" value={form.phone} onChange={set('phone')} placeholder="+92 300 1234567" keyboardType="phone-pad" required />
-        <Field label="Label" value={form.label} onChange={set('label')} placeholder="Home, Office, etc." />
-        <Field label="Address Line 1" value={form.addressLine1} onChange={set('addressLine1')} placeholder="Street address, house/apt number" required multiline />
-        <Field label="Address Line 2" value={form.addressLine2} onChange={set('addressLine2')} placeholder="Landmark, area (optional)" />
+        <Field label={t('address.fullName')} value={form.fullName} onChange={set('fullName')} placeholder={t('address.fullNamePlaceholder')} required />
+        <Field label={t('address.phone')} value={form.phone} onChange={set('phone')} placeholder={t('address.phonePlaceholder')} keyboardType="phone-pad" required />
+        <Field label={t('address.label')} value={form.label} onChange={set('label')} placeholder={t('address.labelPlaceholder')} />
+        <Field label={t('address.addressLine1')} value={form.addressLine1} onChange={set('addressLine1')} placeholder={t('address.line1Placeholder')} required multiline />
+        <Field label={t('address.addressLine2')} value={form.addressLine2} onChange={set('addressLine2')} placeholder={t('address.line2Placeholder')} />
         <View style={{ flexDirection: 'row', gap: ms(12) }}>
           <View style={{ flex: 1 }}>
-            <Field label="City" value={form.city} onChange={set('city')} placeholder="Karachi" required />
+            <Field label={t('address.city')} value={form.city} onChange={set('city')} placeholder={t('address.cityPlaceholder')} required />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="State / Province" value={form.state} onChange={set('state')} placeholder="Sindh" />
+            <Field label={t('address.state')} value={form.state} onChange={set('state')} placeholder={t('address.statePlaceholder')} />
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: ms(12) }}>
           <View style={{ flex: 1 }}>
-            <Field label="Country" value={form.country} onChange={set('country')} placeholder="PK" required />
+            <Field label={t('address.country')} value={form.country} onChange={set('country')} placeholder={t('address.countryPlaceholder')} required />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Postal Code" value={form.postalCode} onChange={set('postalCode')} placeholder="75300" keyboardType="numeric" />
+            <Field label={t('address.postalCode')} value={form.postalCode} onChange={set('postalCode')} placeholder={t('address.postalPlaceholder')} keyboardType="numeric" />
           </View>
         </View>
 
         <View style={styles.defaultRow}>
           <View>
-            <Text style={styles.defaultLabel}>Set as default address</Text>
-            <Text style={styles.defaultSub}>Used automatically at checkout</Text>
+            <Text style={styles.defaultLabel}>{t('address.setDefault')}</Text>
+            <Text style={styles.defaultSub}>{t('address.setDefaultSub')}</Text>
           </View>
           <Switch
             value={form.isDefault}
@@ -197,7 +199,7 @@ export default function AddressFormScreen() {
         >
           {saving
             ? <ActivityIndicator color="white" />
-            : <Text style={styles.saveBtnText}>{isEditing ? 'Update Address' : 'Save Address'}</Text>}
+            : <Text style={styles.saveBtnText}>{isEditing ? t('address.updateAddress') : t('address.saveAddress')}</Text>}
         </Pressable>
       </View>
     </View>

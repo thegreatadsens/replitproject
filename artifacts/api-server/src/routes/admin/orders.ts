@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { ordersTable, orderItemsTable, usersTable, addressesTable } from "@workspace/db";
 import { eq, and, like, desc, inArray, sql } from "drizzle-orm";
 import { requireAdmin } from "../../lib/auth";
+import { generatePickPackPdf } from "../../lib/pickpack-pdf";
 
 const router: IRouter = Router();
 
@@ -80,6 +81,50 @@ router.get("/admin/orders/:id", requireAdmin, async (req, res): Promise<void> =>
     address: address ? { id: address.id, label: address.label, fullName: address.fullName, phone: address.phone, addressLine1: address.addressLine1, addressLine2: address.addressLine2, city: address.city, state: address.state, country: address.country, postalCode: address.postalCode, isDefault: address.isDefault } : null,
     woocommerceOrderId: order.woocommerceOrderId, createdAt: order.createdAt.toISOString(),
   });
+});
+
+router.get("/admin/orders/:id/pickpack", requireAdmin, async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = parseInt(raw, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, id)).limit(1);
+  if (!order) { res.status(404).json({ error: "Order not found" }); return; }
+
+  const [items, address] = await Promise.all([
+    db.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, id)),
+    order.addressId
+      ? db.select().from(addressesTable).where(eq(addressesTable.id, order.addressId)).limit(1).then(r => r[0] ?? null)
+      : Promise.resolve(null),
+  ]);
+
+  if (!address) { res.status(400).json({ error: "No delivery address on this order" }); return; }
+
+  generatePickPackPdf({
+    orderId: order.id,
+    createdAt: order.createdAt.toISOString(),
+    customer: {
+      fullName: address.fullName,
+      phone: address.phone,
+      addressLine1: address.addressLine1,
+      addressLine2: address.addressLine2,
+      city: address.city,
+      state: address.state,
+      country: address.country,
+      postalCode: address.postalCode,
+    },
+    items: items.map(i => ({
+      title: i.title ?? "Product",
+      variantLabel: i.variantLabel,
+      quantity: i.quantity,
+      price: i.price,
+    })),
+    subtotal: order.subtotal,
+    shippingCost: order.shippingCost,
+    discountAmount: order.discountAmount,
+    total: order.total,
+    notes: order.notes,
+  }, res);
 });
 
 router.put("/admin/orders/:id/status", requireAdmin, async (req, res): Promise<void> => {

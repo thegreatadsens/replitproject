@@ -8,16 +8,17 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { setBaseUrl } from "@workspace/api-client-react";
+import { setBaseUrl, customFetch } from "@workspace/api-client-react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { GeoProvider } from "@/context/GeoContext";
 import { C } from "@/constants/colors";
+import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
 
 if (process.env.EXPO_PUBLIC_DOMAIN) {
   setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
@@ -30,6 +31,26 @@ const queryClient = new QueryClient({
     queries: { retry: 1, staleTime: 30000 },
   },
 });
+
+function PushTokenRegistrar() {
+  const { isAuthenticated } = useAuth();
+  const registeredRef = useRef(false);
+
+  useEffect(() => {
+    if (!isAuthenticated || registeredRef.current) return;
+    registeredRef.current = true;
+    registerForPushNotificationsAsync().then(token => {
+      if (!token) return;
+      customFetch("/api/auth/push-token", {
+        method: "POST",
+        body: JSON.stringify({ token }),
+        headers: { "Content-Type": "application/json" },
+      }).catch(() => {});
+    });
+  }, [isAuthenticated]);
+
+  return null;
+}
 
 function RootLayoutNav() {
   return (
@@ -75,6 +96,7 @@ export default function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
+            <PushTokenRegistrar />
             <GeoProvider>
               <CartProvider>
                 <GestureHandlerRootView style={{ flex: 1 }}>

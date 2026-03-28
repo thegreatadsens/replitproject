@@ -1,12 +1,13 @@
 import { db } from "@workspace/db";
 import {
   cartTable, cartItemsTable, productsTable,
-  abandonedCartsTable, stockAlertsTable, ordersTable, syncLogsTable,
+  abandonedCartsTable, stockAlertsTable, ordersTable, syncLogsTable, usersTable,
 } from "@workspace/db";
 import { eq, lt, and, sql, isNull, inArray } from "drizzle-orm";
 import { logger } from "./logger";
 import { fetchAndStoreExchangeRates } from "./exchange-rates";
 import { runSync } from "../routes/admin/sync";
+import { sendExpoPushNotification } from "./expo-push";
 
 type SchedulerHandle = { clear: () => void };
 const handles: SchedulerHandle[] = [];
@@ -51,6 +52,19 @@ async function detectAbandonedCarts(): Promise<void> {
     if (existing.length === 0) {
       await db.insert(abandonedCartsTable).values({ userId: cart.userId, items: cartItems, totalValue });
       detected++;
+
+      // Send push notification to user if they have a push token
+      const [user] = await db.select({ pushToken: usersTable.pushToken, name: usersTable.name })
+        .from(usersTable).where(eq(usersTable.id, cart.userId)).limit(1);
+      if (user?.pushToken) {
+        void sendExpoPushNotification([{
+          to: user.pushToken,
+          title: "You left something behind! 🛒",
+          body: `Your cart has items waiting. Complete your order before they sell out!`,
+          data: { screen: "cart" },
+          sound: "default",
+        }]);
+      }
     } else {
       await db.update(abandonedCartsTable).set({ items: cartItems, totalValue })
         .where(eq(abandonedCartsTable.id, existing[0].id));

@@ -9,6 +9,7 @@ import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { requireAuth } from "../lib/auth";
 import { CreateOrderBody } from "@workspace/api-zod";
 import { resolveStealthImageUrl } from "../lib/image-proxy";
+import { forwardDropshipToWoo } from "../lib/woo-forward";
 
 const router: IRouter = Router();
 
@@ -147,6 +148,35 @@ router.post("/orders", requireAuth, async (req, res): Promise<void> => {
   const finalItems = orderItemsData.map(i => ({ ...i, orderId: order.id }));
   await db.insert(orderItemsTable).values(finalItems);
   await db.delete(cartItemsTable).where(eq(cartItemsTable.cartId, cart.id));
+
+  // Silently forward dropship items to WooCommerce (non-blocking, fire-and-forget)
+  if (orderType === "dropship" || orderType === "mixed") {
+    const dropshipProductIds = new Set(
+      products.filter(p => p.type === "dropship").map(p => p.id)
+    );
+    const dropshipForwardItems = orderItemsData
+      .filter(oi => dropshipProductIds.has(oi.productId))
+      .map(oi => {
+        const product = products.find(p => p.id === oi.productId);
+        return {
+          productId: oi.productId,
+          title: oi.title ?? "",
+          price: oi.price,
+          quantity: oi.quantity,
+          woocommerceId: product?.woocommerceId ?? null,
+        };
+      });
+    void forwardDropshipToWoo(order.id, dropshipForwardItems, {
+      fullName: address.fullName,
+      phone: address.phone,
+      addressLine1: address.addressLine1,
+      addressLine2: address.addressLine2,
+      city: address.city,
+      state: address.state,
+      country: address.country,
+      postalCode: address.postalCode,
+    });
+  }
 
   const insertedItems = await db.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, order.id));
   const timeline = await buildTimeline(order.id, order.status);

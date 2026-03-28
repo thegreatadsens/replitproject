@@ -5,6 +5,7 @@ import type { Product } from "@workspace/db";
 import { eq, and, like, gte, lte, desc, asc, sql, inArray } from "drizzle-orm";
 import type { SQL, AnyColumn } from "drizzle-orm";
 import { resolveStealthImageUrl, ALLOWED_IMAGE_HOSTS, PRIVATE_IP_RE } from "../lib/image-proxy";
+import { applyPsychologicalPricing } from "../lib/exchange-rates";
 
 const router: IRouter = Router();
 
@@ -65,13 +66,15 @@ router.get("/products", async (req, res): Promise<void> => {
 
   const items = products.map(p => {
     const img = images.find(i => i.productId === p.id && i.isPrimary) || images.find(i => i.productId === p.id);
-    const discountPercent = p.salePrice ? Math.round(((p.price - p.salePrice) / p.price) * 100) : null;
+    const displayPrice = applyPsychologicalPricing(p.price, "PKR", 1);
+    const displaySalePrice = p.salePrice !== null ? applyPsychologicalPricing(p.salePrice, "PKR", 1) : null;
+    const discountPercent = displaySalePrice !== null ? Math.round(((displayPrice - displaySalePrice) / displayPrice) * 100) : null;
     return {
       id: p.id,
       title: p.customTitle || p.title,
       imageUrl: resolveStealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
-      price: p.price,
-      salePrice: p.salePrice,
+      price: displayPrice,
+      salePrice: displaySalePrice,
       discountPercent,
       inStock: p.inStock,
       categoryId: p.categoryId,
@@ -178,8 +181,10 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     ? await db.select().from(productImagesTable).where(inArray(productImagesTable.productId, relatedProducts.map(p => p.id)))
     : [];
 
-  const discountPercent = product.salePrice
-    ? Math.round(((product.price - product.salePrice) / product.price) * 100)
+  const displayPrice = applyPsychologicalPricing(product.price, "PKR", 1);
+  const displaySalePrice = product.salePrice !== null ? applyPsychologicalPricing(product.salePrice, "PKR", 1) : null;
+  const discountPercent = displaySalePrice !== null
+    ? Math.round(((displayPrice - displaySalePrice) / displayPrice) * 100)
     : null;
 
   const safe = sanitizeProduct(product);
@@ -191,25 +196,31 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     images: images
       .map(i => resolveStealthImageUrl(i.cloudinaryUrl ?? null, i.originalUrl ?? null))
       .filter((url): url is string => url !== null),
-    price: safe.price,
-    salePrice: safe.salePrice,
+    price: displayPrice,
+    salePrice: displaySalePrice,
     discountPercent,
     inStock: safe.inStock,
     stockQty: safe.stockQty,
     categoryId: safe.categoryId,
     isFeatured: safe.isFeatured,
     deliveryText: safe.deliveryText,
-    variants: variants.map(v => ({ id: v.id, name: v.name, value: v.value, price: v.price, stockQty: v.stockQty })),
+    variants: variants.map(v => ({
+      id: v.id, name: v.name, value: v.value,
+      price: applyPsychologicalPricing(v.price, "PKR", 1),
+      stockQty: v.stockQty,
+    })),
     relatedProducts: relatedProducts
       .filter(p => p.id !== id)
       .slice(0, 5)
       .map(p => {
         const img = relImages.find(i => i.productId === p.id);
+        const rPrice = applyPsychologicalPricing(p.price, "PKR", 1);
+        const rSale = p.salePrice !== null ? applyPsychologicalPricing(p.salePrice, "PKR", 1) : null;
         return {
           id: p.id, title: p.customTitle || p.title,
           imageUrl: resolveStealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
-          price: p.price, salePrice: p.salePrice,
-          discountPercent: p.salePrice ? Math.round(((p.price - p.salePrice) / p.price) * 100) : null,
+          price: rPrice, salePrice: rSale,
+          discountPercent: rSale !== null ? Math.round(((rPrice - rSale) / rPrice) * 100) : null,
           inStock: p.inStock, categoryId: p.categoryId, isFeatured: p.isFeatured,
         };
       }),

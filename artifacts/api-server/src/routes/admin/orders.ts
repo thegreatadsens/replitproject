@@ -59,14 +59,16 @@ router.get("/admin/orders/:id", requireAdmin, async (req, res): Promise<void> =>
   const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, id)).limit(1);
   if (!order) { res.status(404).json({ error: "Order not found" }); return; }
 
+  type AddressRow = typeof addressesTable.$inferSelect;
+  const emptyAddr: AddressRow[] = [];
   const [items, users, addr] = await Promise.all([
     db.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, id)),
     db.select().from(usersTable).where(eq(usersTable.id, order.userId)).limit(1),
-    order.addressId ? db.select().from(addressesTable).where(eq(addressesTable.id, order.addressId)).limit(1) : Promise.resolve([]),
+    order.addressId ? db.select().from(addressesTable).where(eq(addressesTable.id, order.addressId)).limit(1) : Promise.resolve(emptyAddr),
   ]);
 
   const user = users[0];
-  const address = (addr as any[])[0];
+  const address = addr[0];
 
   res.json({
     id: order.id, customerId: order.userId,

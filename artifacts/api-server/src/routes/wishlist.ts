@@ -7,7 +7,7 @@ import { requireAuth } from "../lib/auth";
 const router: IRouter = Router();
 
 router.get("/wishlist", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const wishlist = await db.select().from(wishlistTable).where(eq(wishlistTable.userId, userId));
   if (!wishlist.length) { res.json([]); return; }
 
@@ -30,7 +30,7 @@ router.get("/wishlist", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.post("/wishlist", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const { productId } = req.body;
   if (!productId) { res.status(400).json({ error: "productId required" }); return; }
   await db.insert(wishlistTable).values({ userId, productId }).onConflictDoNothing();
@@ -38,7 +38,7 @@ router.post("/wishlist", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.delete("/wishlist/:productId", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const raw = Array.isArray(req.params.productId) ? req.params.productId[0] : req.params.productId;
   const productId = parseInt(raw, 10);
   await db.delete(wishlistTable).where(and(eq(wishlistTable.userId, userId), eq(wishlistTable.productId, productId)));

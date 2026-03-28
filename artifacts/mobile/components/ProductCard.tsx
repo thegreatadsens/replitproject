@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable, Image, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { C, formatPrice } from '@/constants/colors';
@@ -8,17 +9,19 @@ import type { ProductCard as ProductCardType } from '@workspace/api-client-react
 interface Props {
   product: ProductCardType;
   currency?: string;
+  exchangeRate?: number;
   isWishlisted?: boolean;
   onPress: () => void;
   onWishlistToggle?: () => void;
 }
 
-export function ProductCard({ product, currency = 'PKR', isWishlisted = false, onPress, onWishlistToggle }: Props) {
+export function ProductCard({ product, currency = 'PKR', exchangeRate = 1, isWishlisted = false, onPress, onWishlistToggle }: Props) {
   const { width } = useWindowDimensions();
   const numCols = width >= 768 ? 3 : 2;
   const CARD_WIDTH = (width - 16 * (numCols + 1)) / numCols;
 
-  const displayPrice = product.salePrice ?? product.price;
+  const rawPrice = product.salePrice ?? product.price;
+  const displayPrice = rawPrice * exchangeRate;
   const hasDiscount = !!product.salePrice && product.salePrice < product.price;
 
   const handleWishlist = () => {
@@ -30,7 +33,7 @@ export function ProductCard({ product, currency = 'PKR', isWishlisted = false, o
     <Pressable onPress={onPress} style={({ pressed }) => [styles.container, { width: CARD_WIDTH }, pressed && styles.pressed]}>
       <View style={styles.imageWrap}>
         {product.imageUrl ? (
-          <Image source={{ uri: product.imageUrl }} style={styles.image} resizeMode="cover" />
+          <Image source={{ uri: product.imageUrl }} style={styles.image} contentFit="cover" transition={200} />
         ) : (
           <View style={styles.imagePlaceholder}>
             <Feather name="image" size={28} color={C.textMuted} />
@@ -57,7 +60,7 @@ export function ProductCard({ product, currency = 'PKR', isWishlisted = false, o
         <View style={styles.priceRow}>
           <Text style={styles.price}>{formatPrice(displayPrice, currency)}</Text>
           {hasDiscount && (
-            <Text style={styles.originalPrice}>{formatPrice(product.price, currency)}</Text>
+            <Text style={styles.originalPrice}>{formatPrice(product.price * exchangeRate, currency)}</Text>
           )}
         </View>
       </View>

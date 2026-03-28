@@ -33,7 +33,7 @@ async function buildTimeline(orderId: number, currentStatus: string) {
 }
 
 router.get("/orders", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const page = parseInt(req.query.page as string || "1", 10);
   const limit = parseInt(req.query.limit as string || "10", 10);
   const offset = (page - 1) * limit;
@@ -78,7 +78,7 @@ router.get("/orders", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.post("/orders", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const parsed = CreateOrderBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
   const { addressId, paymentMethod, couponCode, notes } = parsed.data;
@@ -161,23 +161,24 @@ router.post("/orders", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.get("/orders/:id", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = parseInt(raw, 10);
 
   const [order] = await db.select().from(ordersTable).where(and(eq(ordersTable.id, id), eq(ordersTable.userId, userId))).limit(1);
   if (!order) { res.status(404).json({ error: "Order not found" }); return; }
 
+  const emptyAddr: (typeof addressesTable.$inferSelect)[] = [];
   const [items, addr, rewrites] = await Promise.all([
     db.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, id)),
-    order.addressId ? db.select().from(addressesTable).where(eq(addressesTable.id, order.addressId)).limit(1) : Promise.resolve([]),
+    order.addressId ? db.select().from(addressesTable).where(eq(addressesTable.id, order.addressId)).limit(1) : Promise.resolve(emptyAddr),
     db.select().from(statusRewritesTable),
   ]);
 
   const rewriteMap: Record<string, string> = {};
   rewrites.forEach(r => { rewriteMap[r.supplierStatus] = r.brandedStatus; });
   const timeline = await buildTimeline(id, order.status);
-  const address = (addr as any[])[0];
+  const address = addr[0];
 
   res.json({
     id: order.id, status: order.status, statusLabel: rewriteMap[order.status] || STATUS_LABELS[order.status] || order.status,
@@ -190,7 +191,7 @@ router.get("/orders/:id", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.post("/orders/:id/cancel", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = parseInt(raw, 10);
 

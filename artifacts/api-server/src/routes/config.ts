@@ -69,11 +69,24 @@ router.get("/config/geo", async (req, res): Promise<void> => {
     .filter(g => g.countries.length === 0 || g.countries.includes(countryCode))
     .map(g => g.gatewayId);
 
-  const currency = countryCode === "PK" ? "PKR" : countryCode === "GB" ? "GBP" : "USD";
+  const currency = countryCode === "PK" ? "PKR"
+    : countryCode === "GB" ? "GBP"
+    : countryCode === "EU" || ["DE","FR","IT","ES","NL","BE","AT","PT","FI","IE"].includes(countryCode) ? "EUR"
+    : countryCode === "AE" || countryCode === "SA" ? "AED"
+    : countryCode === "CA" ? "CAD"
+    : countryCode === "AU" ? "AUD"
+    : "USD";
+
+  const PKR_RATES: Record<string, number> = {
+    PKR: 1, USD: 0.00357, GBP: 0.00281, EUR: 0.00330,
+    AED: 0.01316, CAD: 0.00485, AUD: 0.00546, SAR: 0.01351,
+  };
+  const exchangeRate = PKR_RATES[currency] ?? 0.00357;
 
   res.json({
     countryCode,
     currency,
+    exchangeRate,
     shippingZone: zone ? {
       id: zone.id, name: zone.name, countries: zone.countries,
       deliveryDaysMin: zone.deliveryDaysMin, deliveryDaysMax: zone.deliveryDaysMax,

@@ -4,9 +4,11 @@ import { productsTable, productImagesTable, productVariantsTable } from "@worksp
 import { eq, and, like, inArray, sql } from "drizzle-orm";
 import { requireAdmin } from "../../lib/auth";
 
+type ProductRow = typeof productsTable.$inferSelect;
+
 const router: IRouter = Router();
 
-async function buildAdminProduct(p: any) {
+async function buildAdminProduct(p: ProductRow) {
   const [images, variants] = await Promise.all([
     db.select().from(productImagesTable).where(eq(productImagesTable.productId, p.id)),
     db.select().from(productVariantsTable).where(eq(productVariantsTable.productId, p.id)),

@@ -5,6 +5,7 @@ import type { GeoInfo, ShippingZone } from '@workspace/api-client-react';
 interface GeoContextValue {
   currency: string;
   countryCode: string;
+  exchangeRate: number;
   paymentMethods: string[];
   shippingZone: ShippingZone | undefined;
   isLoading: boolean;
@@ -13,6 +14,7 @@ interface GeoContextValue {
 const GeoContext = createContext<GeoContextValue>({
   currency: 'PKR',
   countryCode: 'PK',
+  exchangeRate: 1,
   paymentMethods: ['jazzcash'],
   shippingZone: undefined,
   isLoading: false,
@@ -26,6 +28,7 @@ export function GeoProvider({ children }: { children: React.ReactNode }) {
   const value: GeoContextValue = {
     currency: data?.currency ?? 'PKR',
     countryCode: data?.countryCode ?? 'PK',
+    exchangeRate: data?.exchangeRate ?? 1,
     paymentMethods: data?.paymentMethods ?? ['jazzcash'],
     shippingZone: data?.shippingZone,
     isLoading,

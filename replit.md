@@ -54,7 +54,7 @@ lib/
 ### Environment Variables
 - `DATABASE_URL` — PostgreSQL connection string (auto-configured by Replit)
 - `EXPO_PUBLIC_DOMAIN` — Replit domain for API calls from mobile (auto-set in workflow)
-- JWT secret: `mobishop-secret-key-change-in-production`
+- `JWT_SECRET` — Must be set as a secret (no fallback in code)
 
 ### API Auth
 - Admin: `POST /api/admin/login` → JWT stored in localStorage
@@ -84,7 +84,24 @@ pnpm --filter @workspace/api-client-react run codegen
 - ProductCard uses `useWindowDimensions()` for dynamic card width (no static Dimensions.get)
 - Browse FlatList uses adaptive numColumns: 2 on mobile (<768px), 3 on tablet (≥768px)
 - FlatList key changes with numColumns to force proper re-render on resize
+- All product FlatLists have: `initialNumToRender={8}`, `maxToRenderPerBatch={10}`, `windowSize={21}`, `removeClippedSubviews={true}`
+
+### Images
+- ProductCard uses `expo-image` (not React Native Image) with `contentFit="cover"` and `transition={200}`
+
+### Currency Conversion
+- `/api/config/geo` returns `exchangeRate` (PKR-based multiplier) for USD, GBP, EUR, AED, CAD, AUD
+- GeoContext exposes `exchangeRate` (default 1 for PKR) alongside currency/countryCode
+- ProductCard accepts `exchangeRate` prop and multiplies raw PKR price before formatting
+- Supported currencies: PKR (1.0), USD (0.00357), GBP (0.00281), EUR (0.00330), AED (0.01316), CAD (0.00485), AUD (0.00546)
 
 ### Geo Detection
 - `/api/config/geo` calls ip-api.com with 2s timeout; falls back to 'PK' on local IPs or errors
 - Mobile app GeoContext: 1-hour stale time for geo data (avoids repeated lookups)
+- Multi-region currencies: PK→PKR, GB→GBP, DE/FR/IT/ES/NL/BE/AT/PT/FI/IE→EUR, AE/SA→AED, CA→CAD, AU→AUD, others→USD
+
+### TypeScript Quality
+- Zero `as any` casts in admin panel pages (notifications/coupons/settings/banners)
+- `SendNotificationRequestSegment`, `CouponRequestType`, `BannerRequestLinkType` types used directly
+- `RemoteConfig` type used for settings page (no casts); field names aligned to schema
+- All admin pages pass clean `tsc --noEmit` (exit code 0)

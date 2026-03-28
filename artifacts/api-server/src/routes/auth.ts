@@ -88,7 +88,7 @@ router.post("/auth/login", async (req, res): Promise<void> => {
 });
 
 router.get("/auth/me", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
   if (!user) {
     res.status(404).json({ error: "User not found" });
@@ -107,7 +107,7 @@ router.get("/auth/me", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.put("/auth/profile", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const parsed = UpdateCustomerProfileBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -127,7 +127,7 @@ router.put("/auth/profile", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.get("/auth/addresses", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const addresses = await db.select().from(addressesTable).where(eq(addressesTable.userId, userId));
   res.json(addresses.map(a => ({
     id: a.id, label: a.label, fullName: a.fullName, phone: a.phone,
@@ -137,7 +137,7 @@ router.get("/auth/addresses", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.post("/auth/addresses", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const parsed = AddCustomerAddressBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -152,7 +152,7 @@ router.post("/auth/addresses", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.delete("/auth/addresses/:id", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = parseInt(raw, 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }

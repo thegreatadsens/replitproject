@@ -47,6 +47,10 @@ export default function OrdersScreen() {
           keyExtractor={item => String(item.id)}
           contentContainerStyle={{ padding: 16, gap: 12 }}
           showsVerticalScrollIndicator={false}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={11}
+          removeClippedSubviews={true}
           renderItem={({ item }) => <OrderCard order={item} currency={currency} />}
         />
       )}

@@ -19,7 +19,7 @@ import { useAuth } from '@/context/AuthContext';
 const CARD_GAP = 12;
 
 function SectionRow({ section }: { section: AppSection }) {
-  const { currency } = useGeo();
+  const { currency, exchangeRate } = useGeo();
   const { isAuthenticated } = useAuth();
   const qc = useQueryClient();
   const { data: wishlistData } = useGetWishlist({ query: { enabled: isAuthenticated } });
@@ -81,6 +81,7 @@ function SectionRow({ section }: { section: AppSection }) {
             <ProductCard
               product={product}
               currency={currency}
+              exchangeRate={exchangeRate}
               isWishlisted={wishlistIds.has(product.id)}
               onPress={() => router.push(`/product/${product.id}`)}
               onWishlistToggle={() => toggleWish(product.id)}

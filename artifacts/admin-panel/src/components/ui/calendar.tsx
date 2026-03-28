@@ -1,4 +1,3 @@
-// @ts-nocheck
 "use client"
 
 import * as React from "react"
@@ -130,6 +129,8 @@ function Calendar({
           return (
             <div
               data-slot="calendar"
+              // @ts-expect-error: react-day-picker ships its own @types/react version whose Ref type is
+              // incompatible with the host project's React 19 Ref — this is a known library limitation.
               ref={rootRef}
               className={cn(className)}
               {...props}

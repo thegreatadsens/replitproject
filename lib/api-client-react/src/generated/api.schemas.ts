@@ -209,6 +209,7 @@ export interface ShippingZone {
 export interface GeoInfo {
   countryCode: string;
   currency: string;
+  exchangeRate: number;
   shippingZone?: ShippingZone;
   paymentMethods: string[];
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAdminListCoupons, useAdminCreateCoupon, useAdminUpdateCoupon, useAdminDeleteCoupon, getAdminListCouponsQueryKey } from "@workspace/api-client-react";
+import type { CouponRequestType } from "@workspace/api-client-react";
 import { getAuthRequestOptions, formatCurrency } from "@/lib/utils";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -7,7 +8,7 @@ import { Tag, Plus, Trash2, ToggleLeft, ToggleRight, Copy } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
-type Coupon = { id: number; code: string; type: string; value: number; minOrderAmount: number | null; maxUsage: number | null; usageCount: number; expiresAt: string | null; isActive: boolean };
+type Coupon = { id: number; code: string; type: CouponRequestType; value: number; minOrderAmount: number | null; maxUsage: number | null; usageCount: number; expiresAt: string | null; isActive: boolean };
 
 const BLANK: Partial<Coupon> = { code: '', type: 'percentage', value: 10, minOrderAmount: null, maxUsage: null, expiresAt: null, isActive: true };
 
@@ -27,7 +28,7 @@ export default function Coupons() {
 
   const handleSubmit = () => {
     if (!form.code || !form.type || form.value === undefined) return;
-    createCoupon.mutate({ data: { code: form.code, type: form.type as any, value: form.value, minOrderAmount: form.minOrderAmount ?? undefined, maxUsage: form.maxUsage ?? undefined, expiresAt: form.expiresAt ?? undefined, isActive: form.isActive !== false } }, {
+    createCoupon.mutate({ data: { code: form.code, type: form.type, value: form.value, minOrderAmount: form.minOrderAmount ?? undefined, maxUsage: form.maxUsage ?? undefined, expiresAt: form.expiresAt ?? undefined, isActive: form.isActive !== false } }, {
       onSuccess: () => { setShowForm(false); setForm(BLANK); toast({ title: 'Coupon created!' }); },
     });
   };
@@ -90,7 +91,7 @@ export default function Coupons() {
               <label className="text-xs text-muted-foreground mb-1 block">Discount Type</label>
               <select
                 value={form.type ?? 'percentage'}
-                onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
+                onChange={e => setForm(f => ({ ...f, type: e.target.value as CouponRequestType }))}
                 className="w-full bg-background border border-border rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-primary"
               >
                 <option value="percentage">Percentage (%)</option>

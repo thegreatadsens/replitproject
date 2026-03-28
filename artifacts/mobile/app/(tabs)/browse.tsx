@@ -28,7 +28,7 @@ export default function BrowseScreen() {
   const isWeb = Platform.OS === 'web';
   const topPad = isWeb ? WEB_TOP_INSET : insets.top;
   const numColumns = width >= 768 ? 3 : 2;
-  const { currency } = useGeo();
+  const { currency, exchangeRate } = useGeo();
   const { isAuthenticated } = useAuth();
   const qc = useQueryClient();
   const params = useLocalSearchParams<{ sort?: string; category?: string }>();
@@ -172,10 +172,15 @@ export default function BrowseScreen() {
           onEndReachedThreshold={0.3}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} />}
           ListFooterComponent={isFetching && page > 1 ? <ActivityIndicator color={C.primary} style={{ paddingVertical: 20 }} /> : null}
+          initialNumToRender={8}
+          maxToRenderPerBatch={10}
+          windowSize={21}
+          removeClippedSubviews={true}
           renderItem={({ item }) => (
             <ProductCard
               product={item}
               currency={currency}
+              exchangeRate={exchangeRate}
               isWishlisted={wishlistIds.has(item.id)}
               onPress={() => router.push(`/product/${item.id}`)}
               onWishlistToggle={() => toggleWish(item.id)}

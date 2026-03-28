@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { useAdminListBanners, useAdminCreateBanner, useAdminUpdateBanner, useAdminDeleteBanner, getAdminListBannersQueryKey } from "@workspace/api-client-react";
+import type { BannerRequestLinkType } from "@workspace/api-client-react";
 import { getAuthRequestOptions } from "@/lib/utils";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Image as ImageIcon, Plus, Trash2, Eye, EyeOff, Edit2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+
+const toLinkType = (v: string): BannerRequestLinkType =>
+  v === 'product' || v === 'category' || v === 'url' ? v : null;
 
 type Banner = { id: number; title: string | null; subtitle: string | null; imageUrl: string; linkType: string; linkValue: string | null; sortOrder: number; isActive: boolean };
 
@@ -28,7 +32,7 @@ export default function Banners() {
 
   const handleSubmit = () => {
     if (!form.imageUrl) return;
-    const payload = { imageUrl: form.imageUrl, title: form.title || undefined, subtitle: form.subtitle || undefined, linkType: form.linkType as any, linkValue: form.linkValue || undefined, sortOrder: form.sortOrder, isActive: form.isActive };
+    const payload = { imageUrl: form.imageUrl, title: form.title || undefined, subtitle: form.subtitle || undefined, linkType: toLinkType(form.linkType), linkValue: form.linkValue || undefined, sortOrder: form.sortOrder, isActive: form.isActive };
     if (editingId !== null) {
       updateBanner.mutate({ id: editingId, data: payload }, {
         onSuccess: () => { setShowForm(false); setEditingId(null); setForm({ ...BLANK }); toast({ title: 'Banner updated' }); },
@@ -47,7 +51,7 @@ export default function Banners() {
   };
 
   const toggleActive = (b: Banner) => {
-    updateBanner.mutate({ id: b.id, data: { imageUrl: b.imageUrl, linkType: (b.linkType || 'none') as any, linkValue: b.linkValue ?? undefined, sortOrder: b.sortOrder, isActive: !b.isActive } }, { onSuccess: () => qc.invalidateQueries({ queryKey }) });
+    updateBanner.mutate({ id: b.id, data: { imageUrl: b.imageUrl, linkType: toLinkType(b.linkType), linkValue: b.linkValue ?? undefined, sortOrder: b.sortOrder, isActive: !b.isActive } }, { onSuccess: () => qc.invalidateQueries({ queryKey }) });
   };
 
   const handleDelete = (id: number) => {

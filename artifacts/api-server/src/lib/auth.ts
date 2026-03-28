@@ -1,19 +1,33 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_SECRET || "mobishop-secret-key-change-in-production";
-
 export interface JwtPayload {
   userId: number;
   role: "customer" | "admin";
 }
 
+declare global {
+  namespace Express {
+    interface Request {
+      user?: JwtPayload;
+    }
+  }
+}
+
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET environment variable is required");
+  }
+  return secret;
+}
+
 export function signToken(payload: JwtPayload, expiresIn = "30d"): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn } as jwt.SignOptions);
+  return jwt.sign(payload, getJwtSecret(), { expiresIn } as jwt.SignOptions);
 }
 
 export function verifyToken(token: string): JwtPayload {
-  return jwt.verify(token, JWT_SECRET) as JwtPayload;
+  return jwt.verify(token, getJwtSecret()) as JwtPayload;
 }
 
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
@@ -24,8 +38,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
   }
   const token = auth.slice(7);
   try {
-    const payload = verifyToken(token);
-    (req as any).user = payload;
+    req.user = verifyToken(token);
     next();
   } catch {
     res.status(401).json({ error: "Invalid or expired token" });
@@ -45,7 +58,7 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
       res.status(403).json({ error: "Forbidden" });
       return;
     }
-    (req as any).user = payload;
+    req.user = payload;
     next();
   } catch {
     res.status(401).json({ error: "Invalid or expired token" });

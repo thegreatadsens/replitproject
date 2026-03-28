@@ -15,7 +15,7 @@ export default function WishlistScreen() {
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === 'web';
   const topPad = isWeb ? WEB_TOP_INSET : insets.top;
-  const { currency } = useGeo();
+  const { currency, exchangeRate } = useGeo();
   const { isAuthenticated } = useAuth();
   const qc = useQueryClient();
   const removeWish = useRemoveFromWishlist();
@@ -60,10 +60,15 @@ export default function WishlistScreen() {
           contentContainerStyle={[styles.flatContent, { paddingBottom: TAB_BAR_HEIGHT + 16 }]}
           columnWrapperStyle={styles.row}
           showsVerticalScrollIndicator={false}
+          initialNumToRender={8}
+          maxToRenderPerBatch={10}
+          windowSize={21}
+          removeClippedSubviews={true}
           renderItem={({ item }) => (
             <ProductCard
               product={item}
               currency={currency}
+              exchangeRate={exchangeRate}
               isWishlisted={true}
               onPress={() => router.push(`/product/${item.id}`)}
               onWishlistToggle={() => handleRemove(item.id)}

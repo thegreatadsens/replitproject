@@ -13,7 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const categoryId = parseInt(id ?? '0');
-  const { currency } = useGeo();
+  const { currency, exchangeRate } = useGeo();
   const { isAuthenticated } = useAuth();
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
@@ -59,10 +59,15 @@ export default function CategoryScreen() {
             onEndReached={() => { if (data && page < data.totalPages && !isFetching) setPage(p => p + 1); }}
             onEndReachedThreshold={0.3}
             ListFooterComponent={isFetching ? <ActivityIndicator color={C.primary} style={{ padding: 20 }} /> : null}
+            initialNumToRender={8}
+            maxToRenderPerBatch={10}
+            windowSize={21}
+            removeClippedSubviews={true}
             renderItem={({ item }) => (
               <ProductCard
                 product={item}
                 currency={currency}
+                exchangeRate={exchangeRate}
                 isWishlisted={wishlistIds.has(item.id)}
                 onPress={() => router.push(`/product/${item.id}`)}
                 onWishlistToggle={() => toggleWish(item.id)}

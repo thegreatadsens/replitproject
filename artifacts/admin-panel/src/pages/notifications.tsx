@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { useAdminSendNotification, useAdminListNotifications, getAdminListNotificationsQueryKey } from "@workspace/api-client-react";
+import type { SendNotificationRequestSegment, NotificationResult } from "@workspace/api-client-react";
 import { getAuthRequestOptions } from "@/lib/utils";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Bell, Send, Users, ShoppingBag, AlertCircle, Clock } from "lucide-react";
+import { Bell, Send, Users, ShoppingBag, AlertCircle, RefreshCcw, Clock } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
 type Notif = { id: number; title: string; body: string; segment: string; sentCount: number; failedCount: number; createdAt: string };
 
-const SEGMENTS = [
+const SEGMENTS: { value: SendNotificationRequestSegment; label: string; icon: React.ComponentType<{ className?: string }>; desc: string }[] = [
   { value: 'all', label: 'All Users', icon: Users, desc: 'Send to all registered users' },
-  { value: 'customers', label: 'Customers Only', icon: ShoppingBag, desc: 'Users who made at least one order' },
-  { value: 'inactive', label: 'Inactive Users', icon: AlertCircle, desc: 'Users with no order in last 30 days' },
+  { value: 'cart_abandoners', label: 'Cart Abandoners', icon: ShoppingBag, desc: 'Users with items in cart but no order' },
+  { value: 'new_users', label: 'New Users', icon: AlertCircle, desc: 'Users who registered recently' },
+  { value: 'repeat_buyers', label: 'Repeat Buyers', icon: RefreshCcw, desc: 'Users who placed multiple orders' },
 ];
 
 const TEMPLATES = [
@@ -32,14 +34,14 @@ export default function Notifications() {
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [segment, setSegment] = useState('all');
+  const [segment, setSegment] = useState<SendNotificationRequestSegment>('all');
   const [scheduled, setScheduled] = useState('');
-  const [result, setResult] = useState<{ sent: number; message: string } | null>(null);
+  const [result, setResult] = useState<NotificationResult | null>(null);
 
   const handleSend = () => {
     if (!title || !body) return;
-    sendNotif.mutate({ data: { title, body, segment: segment as any, scheduledAt: scheduled || undefined } }, {
-      onSuccess: (res: any) => {
+    sendNotif.mutate({ data: { title, body, segment, scheduledAt: scheduled || undefined } }, {
+      onSuccess: (res) => {
         setResult(res);
         setTitle('');
         setBody('');

@@ -47,12 +47,12 @@ async function buildCartResponse(userId: number) {
 }
 
 router.get("/cart", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   res.json(await buildCartResponse(userId));
 });
 
 router.post("/cart/items", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const parsed = AddCartItemBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
   const { productId, quantity, variantId } = parsed.data;
@@ -81,7 +81,7 @@ router.post("/cart/items", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.put("/cart/items/:id", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = parseInt(raw, 10);
   const parsed = UpdateCartItemBody.safeParse(req.body);
@@ -102,7 +102,7 @@ router.put("/cart/items/:id", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.delete("/cart/items/:id", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = parseInt(raw, 10);
   const [cart] = await db.select().from(cartTable).where(eq(cartTable.userId, userId)).limit(1);
@@ -114,7 +114,7 @@ router.delete("/cart/items/:id", requireAuth, async (req, res): Promise<void> =>
 });
 
 router.delete("/cart/clear", requireAuth, async (req, res): Promise<void> => {
-  const userId = (req as any).user.userId;
+  const userId = req.user!.userId;
   const [cart] = await db.select().from(cartTable).where(eq(cartTable.userId, userId)).limit(1);
   if (cart) await db.delete(cartItemsTable).where(eq(cartItemsTable.cartId, cart.id));
   res.sendStatus(204);

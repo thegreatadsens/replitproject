@@ -27,10 +27,10 @@ export default function Settings() {
 
   useEffect(() => {
     if (config) {
-      setStoreName((config as any).store?.name ?? '');
-      setTagline((config as any).store?.tagline ?? '');
-      setSupportEmail((config as any).store?.supportEmail ?? '');
-      setSupportPhone((config as any).store?.supportPhone ?? '');
+      setStoreName(config.store?.name ?? '');
+      setTagline(config.store?.tagline ?? '');
+      setSupportEmail(config.store?.contactEmail ?? '');
+      setSupportPhone(config.store?.contactPhone ?? '');
     }
   }, [config]);
 
@@ -39,7 +39,11 @@ export default function Settings() {
   }, [sectionsData]);
 
   const saveStore = () => {
-    updateConfig.mutate({ data: { store: { name: storeName, tagline, supportEmail, supportPhone } } as any }, {
+    if (!config) return;
+    updateConfig.mutate({ data: {
+      ...config,
+      store: { ...config.store, name: storeName, tagline: tagline || null, contactEmail: supportEmail || null, contactPhone: supportPhone || null },
+    }}, {
       onSuccess: () => { setStoreChanged(false); toast({ title: 'Store settings saved!' }); },
     });
   };

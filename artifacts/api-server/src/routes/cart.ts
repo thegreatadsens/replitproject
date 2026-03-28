@@ -4,6 +4,7 @@ import { cartTable, cartItemsTable, productsTable, productImagesTable, productVa
 import { eq, and, inArray } from "drizzle-orm";
 import { requireAuth } from "../lib/auth";
 import { AddCartItemBody, UpdateCartItemBody } from "@workspace/api-zod";
+import { resolveStealthImageUrl } from "../lib/image-proxy";
 
 const router: IRouter = Router();
 
@@ -32,7 +33,7 @@ async function buildCartResponse(userId: number) {
       id: item.id,
       productId: item.productId,
       title: product?.customTitle || product?.title || "Unknown",
-      imageUrl: img?.cloudinaryUrl || img?.originalUrl || null,
+      imageUrl: resolveStealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
       price,
       quantity: item.quantity,
       variantId: item.variantId,

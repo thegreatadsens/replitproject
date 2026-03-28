@@ -8,6 +8,7 @@ import {
 import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { requireAuth } from "../lib/auth";
 import { CreateOrderBody } from "@workspace/api-zod";
+import { resolveStealthImageUrl } from "../lib/image-proxy";
 
 const router: IRouter = Router();
 
@@ -113,7 +114,7 @@ router.post("/orders", requireAuth, async (req, res): Promise<void> => {
       orderId: 0,
       productId: item.productId, variantId: item.variantId,
       title: product.customTitle || product.title,
-      imageUrl: img?.cloudinaryUrl || img?.originalUrl || null,
+      imageUrl: resolveStealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
       price, cost: product.alidropshipCost || null, quantity: item.quantity,
       variantLabel: variant ? `${variant.name}: ${variant.value}` : null,
     });

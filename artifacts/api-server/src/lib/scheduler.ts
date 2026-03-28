@@ -138,15 +138,22 @@ async function pullSupplierTracking(): Promise<void> {
       if (!response.ok) continue;
 
       const wpOrder = (await response.json()) as { status?: string; meta_data?: WpOrderTracking[] };
-      const rawStatus = wpOrder.status ?? "";
-      const brandedStatus = rewriteMap[rawStatus.toLowerCase()] ?? rawStatus;
+      const rawStatus = (wpOrder.status ?? "").toLowerCase();
+
+      // Map WP status to canonical order status enum; branded label applied at response layer
+      const SUPPLIER_TO_CANONICAL: Record<string, string> = {
+        pending: "placed", processing: "processing", "on-hold": "processing",
+        completed: "delivered", shipped: "shipped", cancelled: "cancelled", refunded: "cancelled",
+      };
+      const canonicalStatus = SUPPLIER_TO_CANONICAL[rawStatus] ?? "processing";
+      void rewriteMap;
 
       const metaTracking = wpOrder.meta_data?.find(
         (m): m is WpOrderTracking & { tracking_number: string } => Boolean((m as { tracking_number?: string }).tracking_number)
       );
       const trackingNumber = (metaTracking as { tracking_number?: string } | undefined)?.tracking_number;
 
-      const updates: Partial<typeof ordersTable.$inferInsert> = { status: brandedStatus };
+      const updates: Partial<typeof ordersTable.$inferInsert> = { status: canonicalStatus };
       if (trackingNumber) updates.trackingNumber = trackingNumber;
 
       await db.update(ordersTable).set(updates).where(eq(ordersTable.id, order.id));

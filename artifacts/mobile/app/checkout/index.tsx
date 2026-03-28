@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator, Alert, Platform, KeyboardAvoidingView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +22,9 @@ const PAYMENT_METHODS_MAP: Record<string, { label: string; icon: keyof typeof Fe
 export default function CheckoutScreen() {
   const { couponCode = '', discount = '0', shipping: shippingParam = '0' } = useLocalSearchParams<{ couponCode?: string; discount?: string; shipping?: string }>();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const isWeb = Platform.OS === 'web';
+  const isTablet = width >= 768;
   const { currency, paymentMethods, shippingZone } = useGeo();
   const { cart } = useCart();
   const qc = useQueryClient();
@@ -94,8 +96,15 @@ export default function CheckoutScreen() {
   const selectedAddr = addresses?.find(a => a.id === selectedAddressId) ?? (addresses?.find(a => a.isDefault) ?? addresses?.[0]);
   if (!selectedAddressId && selectedAddr) setSelectedAddressId(selectedAddr.id);
 
+  const maxContentWidth = isTablet ? Math.min(width * 0.6, 600) : width;
+  const horizontalPad = isTablet ? (width - maxContentWidth) / 2 : 0;
+
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={[styles.container, horizontalPad ? { paddingHorizontal: horizontalPad } : undefined]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+    >
       <ScrollView contentContainerStyle={{ paddingBottom: 120, padding: 16 }} showsVerticalScrollIndicator={false}>
         {/* Address selection */}
         <Text style={styles.sectionTitle}>Delivery Address</Text>
@@ -174,11 +183,12 @@ export default function CheckoutScreen() {
           )}
         </Pressable>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
-function SummaryRow({ label, value, valueStyle = {}, bold = false }: { label: string; value: string; valueStyle?: object; bold?: boolean }) {
+type SummaryRowProps = { label: string; value: string; valueStyle?: object; bold?: boolean };
+function SummaryRow({ label, value, valueStyle = {}, bold = false }: SummaryRowProps) {
   return (
     <View style={styles.summaryRow}>
       <Text style={[styles.summaryLabel, bold && { color: C.text, fontFamily: 'Inter_700Bold', fontSize: 15 }]}>{label}</Text>

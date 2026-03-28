@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { wishlistTable, productsTable, productImagesTable } from "@workspace/db";
 import { eq, and, inArray } from "drizzle-orm";
 import { requireAuth } from "../lib/auth";
+import { resolveStealthImageUrl } from "../lib/image-proxy";
 
 const router: IRouter = Router();
 
@@ -21,7 +22,7 @@ router.get("/wishlist", requireAuth, async (req, res): Promise<void> => {
     const img = images.find(i => i.productId === p.id);
     return {
       id: p.id, title: p.customTitle || p.title,
-      imageUrl: img?.cloudinaryUrl || img?.originalUrl || null,
+      imageUrl: resolveStealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
       price: p.price, salePrice: p.salePrice,
       discountPercent: p.salePrice ? Math.round(((p.price - p.salePrice) / p.price) * 100) : null,
       inStock: p.inStock, categoryId: p.categoryId, isFeatured: p.isFeatured,

@@ -4,6 +4,7 @@ import { productsTable, productImagesTable, productVariantsTable } from "@worksp
 import type { Product } from "@workspace/db";
 import { eq, and, like, gte, lte, desc, asc, sql, inArray } from "drizzle-orm";
 import type { SQL, AnyColumn } from "drizzle-orm";
+import { resolveStealthImageUrl, ALLOWED_IMAGE_HOSTS, PRIVATE_IP_RE } from "../lib/image-proxy";
 
 const router: IRouter = Router();
 
@@ -12,37 +13,6 @@ type SafeProduct = Omit<Product, "aliproviderId" | "supplierLink" | "alidropship
 function sanitizeProduct(p: Product): SafeProduct {
   const { aliproviderId: _a, supplierLink: _s, alidropshipCost: _c, woocommerceId: _w, ...safe } = p;
   return safe;
-}
-
-const ALLOWED_IMAGE_HOSTS = new Set([
-  "i.imgur.com",
-  "picsum.photos",
-  "images.unsplash.com",
-  "res.cloudinary.com",
-  "cdn.shopify.com",
-  "ae01.alicdn.com",
-  "ae02.alicdn.com",
-  "ae03.alicdn.com",
-  "ae04.alicdn.com",
-  "ae05.alicdn.com",
-]);
-
-const PRIVATE_IP_RE =
-  /^(127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|::1|localhost|0\.0\.0\.0)/i;
-
-function resolveStealthImageUrl(cloudinaryUrl: string | null, originalUrl: string | null): string | null {
-  if (cloudinaryUrl) return cloudinaryUrl;
-  if (!originalUrl) return null;
-  try {
-    const { hostname } = new URL(originalUrl);
-    if (PRIVATE_IP_RE.test(hostname)) return null;
-    if (ALLOWED_IMAGE_HOSTS.has(hostname) || hostname.endsWith(".alicdn.com") || hostname.endsWith(".cloudinary.com")) {
-      return `/api/image?url=${encodeURIComponent(originalUrl)}`;
-    }
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 router.get("/products", async (req, res): Promise<void> => {

@@ -83,9 +83,13 @@ router.get("/config/geo", async (req, res): Promise<void> => {
 
   const currency = CURRENCY_MAP[countryCode] ?? "USD";
 
+  // exchangeRate is the multiplier applied to PKR prices to get the target currency amount.
+  // Prices in DB are stored in PKR. So: displayPrice = pkrPrice * exchangeRate
+  // exchangeRate = (PKR→USD) × (USD→targetCurrency) = (1/usdToPkr) × usdToTarget
   const usdToTarget = rates[currency] ?? 1.0;
   const usdToPkr = rates["PKR"] ?? 280.0;
   const exchangeRate = usdToPkr > 0 ? usdToTarget / usdToPkr : 1.0;
+  // Example: PKR → PKR: (280/280)=1.0 ✓  PKR → USD: (1/280)=0.00357 ✓  PKR → GBP: (0.787/280)≈0.00281 ✓
 
   res.json({
     countryCode,

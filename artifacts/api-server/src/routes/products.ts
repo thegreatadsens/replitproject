@@ -206,7 +206,7 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     deliveryText: safe.deliveryText,
     variants: variants.map(v => ({
       id: v.id, name: v.name, value: v.value,
-      price: applyPsychologicalPricing(v.price, "PKR", 1),
+      price: applyPsychologicalPricing(v.price ?? 0, "PKR", 1),
       stockQty: v.stockQty,
     })),
     relatedProducts: relatedProducts

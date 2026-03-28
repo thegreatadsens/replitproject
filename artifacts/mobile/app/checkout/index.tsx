@@ -24,8 +24,8 @@ const PAYMENT_METHODS_MAP: Record<string, { label: string; icon: keyof typeof Fe
 type StripeCheckoutResult = { sessionId: string; url: string };
 type PaypalCreateResult = { paypalOrderId: string; approvalUrl: string };
 type PaypalCaptureResult = { captured: boolean; transactionId: string | null };
-type JazzResult = { formUrl: string; params: Record<string, string> };
-type EasypaisaResult = { url: string; params: Record<string, string> };
+type JazzResult = { formToken: string };
+type EasypaisaResult = { formToken: string };
 
 const API_BASE = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? ''}`;
 const CALLBACK_URL = `${API_BASE}/api/payments/callback`;
@@ -194,12 +194,10 @@ export default function CheckoutScreen() {
         returnUrl: `${CALLBACK_URL}?method=jazzcash&status=success`,
       }),
     });
-    if (!jzResult?.formUrl) throw new Error('JazzCash configuration error');
+    if (!jzResult?.formToken) throw new Error('JazzCash configuration error');
 
-    // Build the auto-submit form URL
-    const queryParams = new URLSearchParams({ formUrl: jzResult.formUrl, ...jzResult.params }).toString();
-    const formPageUrl = `${API_BASE}/api/payments/jazzcash/form?${queryParams}`;
-
+    // Server returns a one-time token — open the server-rendered form page
+    const formPageUrl = `${API_BASE}/api/payments/jazzcash/form?token=${jzResult.formToken}`;
     const browserResult = await WebBrowser.openAuthSessionAsync(formPageUrl, CALLBACK_URL);
     if (browserResult.type !== 'success') throw new Error('JazzCash payment cancelled');
 
@@ -218,11 +216,10 @@ export default function CheckoutScreen() {
         returnUrl: `${CALLBACK_URL}?method=easypaisa&status=success`,
       }),
     });
-    if (!epResult?.url) throw new Error('Easypaisa configuration error');
+    if (!epResult?.formToken) throw new Error('Easypaisa configuration error');
 
-    const queryParams = new URLSearchParams({ baseUrl: epResult.url, ...epResult.params }).toString();
-    const formPageUrl = `${API_BASE}/api/payments/easypaisa/form?${queryParams}`;
-
+    // Server returns a one-time token — open the server-rendered form page
+    const formPageUrl = `${API_BASE}/api/payments/easypaisa/form?token=${epResult.formToken}`;
     const browserResult = await WebBrowser.openAuthSessionAsync(formPageUrl, CALLBACK_URL);
     if (browserResult.type !== 'success') throw new Error('Easypaisa payment cancelled');
 

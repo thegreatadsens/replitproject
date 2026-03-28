@@ -193,6 +193,11 @@ export const GetRemoteConfigResponse = zod.object({
 export const DetectGeoResponse = zod.object({
   countryCode: zod.string(),
   currency: zod.string(),
+  exchangeRate: zod
+    .number()
+    .describe(
+      "Exchange rate relative to PKR (1 for PKR, <1 for stronger currencies)",
+    ),
   shippingZone: zod
     .object({
       id: zod.number(),
@@ -1834,3 +1839,100 @@ export const AdminUpdateStatusRewritesResponseItem = zod.object({
 export const AdminUpdateStatusRewritesResponse = zod.array(
   AdminUpdateStatusRewritesResponseItem,
 );
+
+/**
+ * @summary Returns which payment gateways are configured server-side
+ */
+export const GetPaymentStatusResponse = zod.object({
+  stripe: zod.boolean(),
+  paypal: zod.boolean(),
+  jazzcash: zod.boolean(),
+  easypaisa: zod.boolean(),
+});
+
+/**
+ * @summary Create a Stripe Checkout Session
+ */
+export const CreateStripeCheckoutBody = zod.object({
+  amount: zod.number().describe("Amount in the user's display currency"),
+  currency: zod.string().describe("ISO 4217 currency code (e.g. USD, GBP)"),
+  successUrl: zod.string(),
+  cancelUrl: zod.string(),
+});
+
+export const CreateStripeCheckoutResponse = zod.object({
+  sessionId: zod.string(),
+  url: zod.string(),
+});
+
+/**
+ * @summary Verify a Stripe Checkout Session payment status
+ */
+export const VerifyStripeSessionParams = zod.object({
+  sessionId: zod.coerce.string(),
+});
+
+export const VerifyStripeSessionResponse = zod.object({
+  paid: zod.boolean(),
+  sessionId: zod.string(),
+  paymentIntent: zod.string().nullish(),
+});
+
+/**
+ * @summary Create a PayPal order and return the approval URL
+ */
+export const CreatePaypalOrderBody = zod.object({
+  amount: zod.number(),
+  currency: zod.string(),
+  returnUrl: zod.string(),
+  cancelUrl: zod.string(),
+});
+
+export const CreatePaypalOrderResponse = zod.object({
+  paypalOrderId: zod.string().nullable(),
+  approvalUrl: zod.string().nullable(),
+});
+
+/**
+ * @summary Capture a PayPal order after user approval
+ */
+export const CapturePaypalOrderBody = zod.object({
+  paypalOrderId: zod.string(),
+});
+
+export const CapturePaypalOrderResponse = zod.object({
+  captured: zod.boolean(),
+  transactionId: zod.string().nullable(),
+});
+
+/**
+ * @summary Generate JazzCash payment session token
+ */
+export const InitiateJazzcashBody = zod.object({
+  amount: zod.number().describe("Amount in PKR"),
+  orderId: zod.union([zod.number(), zod.string()]),
+  returnUrl: zod.string().optional(),
+  mobileNumber: zod.string().optional(),
+});
+
+export const InitiateJazzcashResponse = zod.object({
+  formToken: zod
+    .string()
+    .describe("One-time token for the server-rendered form page"),
+});
+
+/**
+ * @summary Generate Easypaisa payment session token
+ */
+export const InitiateEasypaisaBody = zod.object({
+  amount: zod.number().describe("Amount in PKR"),
+  orderId: zod.union([zod.number(), zod.string()]),
+  returnUrl: zod.string().optional(),
+  mobileNumber: zod.string().optional(),
+});
+
+export const InitiateEasypaisaResponse = zod.object({
+  formToken: zod
+    .string()
+    .describe("One-time token for the server-rendered form page"),
+});

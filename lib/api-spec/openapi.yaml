@@ -58,6 +58,8 @@ tags:
     description: Admin payment gateway config
   - name: admin-stealth
     description: Admin stealth/status rewrite config
+  - name: payments
+    description: Payment gateway initiation (Stripe, PayPal, JazzCash, Easypaisa)
 
 paths:
   /healthz:
@@ -1589,6 +1591,155 @@ paths:
                 items:
                   $ref: "#/components/schemas/StatusRewrite"
 
+  # ─── PAYMENTS ──────────────────────────────────────────────────────────────
+
+  /payments/status:
+    get:
+      operationId: getPaymentStatus
+      tags: [payments]
+      summary: Returns which payment gateways are configured server-side
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentGatewayStatus"
+
+  /payments/stripe/checkout:
+    post:
+      operationId: createStripeCheckout
+      tags: [payments]
+      summary: Create a Stripe Checkout Session
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StripeCheckoutRequest"
+      responses:
+        "200":
+          description: Stripe Checkout Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StripeCheckoutResponse"
+        "503":
+          description: Stripe not configured
+
+  /payments/stripe/verify/{sessionId}:
+    get:
+      operationId: verifyStripeSession
+      tags: [payments]
+      summary: Verify a Stripe Checkout Session payment status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StripeVerifyResponse"
+
+  /payments/paypal/create:
+    post:
+      operationId: createPaypalOrder
+      tags: [payments]
+      summary: Create a PayPal order and return the approval URL
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaypalCreateRequest"
+      responses:
+        "200":
+          description: PayPal order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaypalCreateResponse"
+        "503":
+          description: PayPal not configured
+
+  /payments/paypal/capture:
+    post:
+      operationId: capturePaypalOrder
+      tags: [payments]
+      summary: Capture a PayPal order after user approval
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaypalCaptureRequest"
+      responses:
+        "200":
+          description: PayPal capture result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaypalCaptureResponse"
+
+  /payments/jazzcash:
+    post:
+      operationId: initiateJazzcash
+      tags: [payments]
+      summary: Generate JazzCash payment session token
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocalPaymentRequest"
+      responses:
+        "200":
+          description: JazzCash form token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocalPaymentFormResponse"
+        "503":
+          description: JazzCash not configured
+
+  /payments/easypaisa:
+    post:
+      operationId: initiateEasypaisa
+      tags: [payments]
+      summary: Generate Easypaisa payment session token
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocalPaymentRequest"
+      responses:
+        "200":
+          description: Easypaisa form token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocalPaymentFormResponse"
+        "503":
+          description: Easypaisa not configured
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1847,6 +1998,9 @@ components:
           type: string
         currency:
           type: string
+        exchangeRate:
+          type: number
+          description: Exchange rate relative to PKR (1 for PKR, <1 for stronger currencies)
         shippingZone:
           $ref: "#/components/schemas/ShippingZone"
         paymentMethods:
@@ -1856,6 +2010,7 @@ components:
       required:
         - countryCode
         - currency
+        - exchangeRate
         - paymentMethods
 
     # ─── PRODUCTS ─────────────────────────────────────────────────────────────
@@ -2966,3 +3121,114 @@ components:
         - supplierStatus
         - brandedStatus
         - sortOrder
+
+    # ─── PAYMENTS ──────────────────────────────────────────────────────────────
+    PaymentGatewayStatus:
+      type: object
+      properties:
+        stripe:
+          type: boolean
+        paypal:
+          type: boolean
+        jazzcash:
+          type: boolean
+        easypaisa:
+          type: boolean
+      required: [stripe, paypal, jazzcash, easypaisa]
+
+    StripeCheckoutRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          description: Amount in the user's display currency
+        currency:
+          type: string
+          description: ISO 4217 currency code (e.g. USD, GBP)
+        successUrl:
+          type: string
+        cancelUrl:
+          type: string
+      required: [amount, currency, successUrl, cancelUrl]
+
+    StripeCheckoutResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        url:
+          type: string
+      required: [sessionId, url]
+
+    StripeVerifyResponse:
+      type: object
+      properties:
+        paid:
+          type: boolean
+        sessionId:
+          type: string
+        paymentIntent:
+          type: ["string", "null"]
+      required: [paid, sessionId]
+
+    PaypalCreateRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+        currency:
+          type: string
+        returnUrl:
+          type: string
+        cancelUrl:
+          type: string
+      required: [amount, currency, returnUrl, cancelUrl]
+
+    PaypalCreateResponse:
+      type: object
+      properties:
+        paypalOrderId:
+          type: ["string", "null"]
+        approvalUrl:
+          type: ["string", "null"]
+      required: [paypalOrderId, approvalUrl]
+
+    PaypalCaptureRequest:
+      type: object
+      properties:
+        paypalOrderId:
+          type: string
+      required: [paypalOrderId]
+
+    PaypalCaptureResponse:
+      type: object
+      properties:
+        captured:
+          type: boolean
+        transactionId:
+          type: ["string", "null"]
+      required: [captured, transactionId]
+
+    LocalPaymentRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          description: Amount in PKR
+        orderId:
+          oneOf:
+            - type: integer
+            - type: string
+        returnUrl:
+          type: string
+        mobileNumber:
+          type: string
+      required: [amount, orderId]
+
+    LocalPaymentFormResponse:
+      type: object
+      properties:
+        formToken:
+          type: string
+          description: One-time token for the server-rendered form page
+      required: [formToken]

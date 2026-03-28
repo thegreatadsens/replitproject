@@ -1,8 +1,24 @@
 import { Router, type IRouter } from "express";
 import Stripe from "stripe";
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { requireAuth } from "../lib/auth";
 import { logger } from "../lib/logger";
+
+// Short-lived in-memory token store for payment form data (avoids XSS via query params)
+interface PendingForm {
+  formUrl: string;
+  params: Record<string, string>;
+  expiresAt: number;
+  gateway: "jazzcash" | "easypaisa";
+}
+const pendingForms = new Map<string, PendingForm>();
+// Cleanup expired tokens every 10 minutes
+setInterval(() => {
+  const now = Date.now();
+  for (const [token, entry] of pendingForms.entries()) {
+    if (entry.expiresAt < now) pendingForms.delete(token);
+  }
+}, 10 * 60 * 1000);
 
 const router: IRouter = Router();
 
@@ -186,19 +202,34 @@ router.post("/payments/jazzcash", requireAuth, async (req, res): Promise<void> =
     ? "https://sandbox.jazzcash.com.pk/CustomerPortal/transactionmanagement/merchantform/"
     : "https://payments.jazzcash.com.pk/CustomerPortal/transactionmanagement/merchantform/";
 
-  res.json({ formUrl: gatewayUrl, params: { ...params, pp_SecureHash: signature } });
+  // Store in token store to avoid XSS via query params
+  const token = randomBytes(24).toString("hex");
+  pendingForms.set(token, {
+    formUrl: gatewayUrl,
+    params: { ...params, pp_SecureHash: signature },
+    expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes
+    gateway: "jazzcash",
+  });
+  res.json({ formToken: token });
 });
 
-// Auto-submit HTML form page for JazzCash (server-side POST redirect)
-router.get("/payments/jazzcash/form", (_req, res): void => {
-  const q = _req.query as Record<string, string>;
-  const fields = Object.entries(q)
-    .filter(([k]) => k !== "formUrl")
-    .map(([k, v]) => `<input type="hidden" name="${k}" value="${String(v).replace(/"/g, "&quot;")}">`)
+// Auto-submit HTML form page for JazzCash — uses server-side token (XSS-safe)
+router.get("/payments/jazzcash/form", (req, res): void => {
+  const token = req.query.token as string | undefined;
+  if (!token) { res.status(400).send("Missing token"); return; }
+  const entry = pendingForms.get(token);
+  if (!entry || entry.gateway !== "jazzcash" || entry.expiresAt < Date.now()) {
+    res.status(410).send("Payment session expired or invalid");
+    return;
+  }
+  pendingForms.delete(token); // one-time use
+  const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const fields = Object.entries(entry.params)
+    .map(([k, v]) => `<input type="hidden" name="${escAttr(k)}" value="${escAttr(v)}">`)
     .join("\n");
-  const formUrl = q.formUrl ?? "https://sandbox.jazzcash.com.pk/CustomerPortal/transactionmanagement/merchantform/";
-  res.setHeader("Content-Type", "text/html");
-  res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JazzCash</title><style>body{background:#0a0a0a;color:#fff;font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0}p{color:#aaa}</style></head><body><p>Redirecting to JazzCash...</p><form id="f" method="POST" action="${formUrl}">${fields}</form><script>document.getElementById('f').submit();</script></body></html>`);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JazzCash</title><style>body{background:#0a0a0a;color:#fff;font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0}p{color:#aaa}</style></head><body><p>Redirecting to JazzCash...</p><form id="f" method="POST" action="${escAttr(entry.formUrl)}">${fields}</form><script>document.getElementById('f').submit();</script></body></html>`);
 });
 
 // ─── Easypaisa ───────────────────────────────────────────────────────────────
@@ -227,8 +258,10 @@ router.post("/payments/easypaisa", requireAuth, async (req, res): Promise<void> 
     ? "https://easypay.easypaisa.com.pk/tpg/v1/sandbox/transaction/initiate-ma-transaction"
     : "https://easypay.easypaisa.com.pk/tpg/v1/transaction/initiate-ma-transaction";
 
-  res.json({
-    url: baseUrl,
+  // Store in token store to avoid XSS via query params
+  const epToken = randomBytes(24).toString("hex");
+  pendingForms.set(epToken, {
+    formUrl: baseUrl,
     params: {
       storeId,
       amount: amountPaisas,
@@ -240,19 +273,29 @@ router.post("/payments/easypaisa", requireAuth, async (req, res): Promise<void> 
       signature: hash,
       expiryDate: txnDateTime,
     },
+    expiresAt: Date.now() + 10 * 60 * 1000,
+    gateway: "easypaisa",
   });
+  res.json({ formToken: epToken });
 });
 
-// Auto-submit form for Easypaisa
-router.get("/payments/easypaisa/form", (_req, res): void => {
-  const q = _req.query as Record<string, string>;
-  const fields = Object.entries(q)
-    .filter(([k]) => k !== "baseUrl")
-    .map(([k, v]) => `<input type="hidden" name="${k}" value="${String(v).replace(/"/g, "&quot;")}">`)
+// Auto-submit form for Easypaisa — uses server-side token (XSS-safe)
+router.get("/payments/easypaisa/form", (req, res): void => {
+  const token = req.query.token as string | undefined;
+  if (!token) { res.status(400).send("Missing token"); return; }
+  const entry = pendingForms.get(token);
+  if (!entry || entry.gateway !== "easypaisa" || entry.expiresAt < Date.now()) {
+    res.status(410).send("Payment session expired or invalid");
+    return;
+  }
+  pendingForms.delete(token); // one-time use
+  const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const fields = Object.entries(entry.params)
+    .map(([k, v]) => `<input type="hidden" name="${escAttr(k)}" value="${escAttr(v)}">`)
     .join("\n");
-  const baseUrl = q.baseUrl ?? "https://easypay.easypaisa.com.pk/tpg/v1/sandbox/transaction/initiate-ma-transaction";
-  res.setHeader("Content-Type", "text/html");
-  res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Easypaisa</title><style>body{background:#0a0a0a;color:#fff;font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0}p{color:#aaa}</style></head><body><p>Redirecting to Easypaisa...</p><form id="f" method="POST" action="${baseUrl}">${fields}</form><script>document.getElementById('f').submit();</script></body></html>`);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Easypaisa</title><style>body{background:#0a0a0a;color:#fff;font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0}p{color:#aaa}</style></head><body><p>Redirecting to Easypaisa...</p><form id="f" method="POST" action="${escAttr(entry.formUrl)}">${fields}</form><script>document.getElementById('f').submit();</script></body></html>`);
 });
 
 // ─── Payment Callback (WebBrowser return URL) ─────────────────────────────────

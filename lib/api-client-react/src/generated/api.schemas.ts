@@ -209,6 +209,7 @@ export interface ShippingZone {
 export interface GeoInfo {
   countryCode: string;
   currency: string;
+  /** Exchange rate relative to PKR (1 for PKR, <1 for stronger currencies) */
   exchangeRate: number;
   shippingZone?: ShippingZone;
   paymentMethods: string[];
@@ -794,6 +795,71 @@ export interface StatusRewrite {
   supplierStatus: string;
   brandedStatus: string;
   sortOrder: number;
+}
+
+export interface PaymentGatewayStatus {
+  stripe: boolean;
+  paypal: boolean;
+  jazzcash: boolean;
+  easypaisa: boolean;
+}
+
+export interface StripeCheckoutRequest {
+  /** Amount in the user's display currency */
+  amount: number;
+  /** ISO 4217 currency code (e.g. USD, GBP) */
+  currency: string;
+  successUrl: string;
+  cancelUrl: string;
+}
+
+export interface StripeCheckoutResponse {
+  sessionId: string;
+  url: string;
+}
+
+export interface StripeVerifyResponse {
+  paid: boolean;
+  sessionId: string;
+  /** @nullable */
+  paymentIntent?: string | null;
+}
+
+export interface PaypalCreateRequest {
+  amount: number;
+  currency: string;
+  returnUrl: string;
+  cancelUrl: string;
+}
+
+export interface PaypalCreateResponse {
+  /** @nullable */
+  paypalOrderId: string | null;
+  /** @nullable */
+  approvalUrl: string | null;
+}
+
+export interface PaypalCaptureRequest {
+  paypalOrderId: string;
+}
+
+export interface PaypalCaptureResponse {
+  captured: boolean;
+  /** @nullable */
+  transactionId: string | null;
+}
+
+export interface LocalPaymentRequest {
+  /** Amount in PKR */
+  amount: number;
+  orderId: number | string;
+  returnUrl?: string;
+  mobileNumber?: string;
+}
+
+export interface LocalPaymentFormResponse {
+  /** One-time token for the server-rendered form page */
+  formToken: string;
 }
 
 export type ListProductsParams = {

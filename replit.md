@@ -58,6 +58,12 @@ lib/
 - `ADMIN_EMAIL` — (Optional) Override seed admin email; required in production
 - `ADMIN_PASSWORD` — (Optional) Override seed admin password; required in production
 
+Payment gateway environment variables (optional, enable respective gateways):
+- `STRIPE_SECRET_KEY` — Stripe secret key for Stripe Checkout sessions
+- `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_MODE` (sandbox/live) — PayPal REST API
+- `JAZZCASH_MERCHANT_ID`, `JAZZCASH_PASSWORD`, `JAZZCASH_INTEGRITY_SALT`, `JAZZCASH_MODE` — JazzCash
+- `EASYPAISA_STORE_ID`, `EASYPAISA_HASH_KEY`, `EASYPAISA_MODE` — Easypaisa
+
 ### API Auth
 - Admin: `POST /api/admin/login` → JWT stored in localStorage
 - Customer: `POST /api/auth/register`, `POST /api/auth/login` → JWT stored in AsyncStorage
@@ -69,8 +75,9 @@ lib/
 ### Code Generation
 API client is generated with Orval from OpenAPI spec:
 ```bash
-pnpm --filter @workspace/api-client-react run codegen
+pnpm --filter @workspace/api-spec run codegen
 ```
+The codegen script runs `orval` then `node post-codegen.mjs` (in `lib/api-spec/`). The post-codegen script wraps all `query?: UseQueryOptions<...>` with `Partial<...> >` (using a space before the outer `>` to avoid Babel's `>>` bitshift parse error in Expo bundler).
 
 ### Mobile App Key Constants
 - Dark background: `#0A0A0A`
@@ -108,7 +115,7 @@ pnpm --filter @workspace/api-client-react run codegen
 - `SendNotificationRequestSegment`, `CouponRequestType`, `BannerRequestLinkType` types used directly
 - `RemoteConfig` type used for settings page (no casts); field names aligned to schema
 - All three pass clean `tsc --noEmit` (exit code 0): mobile, admin-panel, api-server
-- Generated api.ts: all query hooks use `Partial<UseQueryOptions<>>` (66 occurrences)
+- Generated api.ts: all query hooks use `Partial<UseQueryOptions< ... > >` (70 occurrences) — applied by post-codegen.mjs
 - `browse.tsx`: `ListProductsSortBy` imported for sort param typing
 - Error handlers use typed catch blocks (`err: unknown` + narrowed type assertions)
 

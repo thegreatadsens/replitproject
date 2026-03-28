@@ -54,11 +54,18 @@ import type {
   HealthStatus,
   ListCustomerOrdersParams,
   ListProductsParams,
+  LocalPaymentFormResponse,
+  LocalPaymentRequest,
   LoginRequest,
   MarginRuleRequest,
   NotificationResult,
   OrderListResponse,
   PaymentGatewayConfig,
+  PaymentGatewayStatus,
+  PaypalCaptureRequest,
+  PaypalCaptureResponse,
+  PaypalCreateRequest,
+  PaypalCreateResponse,
   ProductCard,
   ProductDetail,
   ProductListResponse,
@@ -71,6 +78,9 @@ import type {
   ShippingZone,
   ShippingZoneRequest,
   StatusRewrite,
+  StripeCheckoutRequest,
+  StripeCheckoutResponse,
+  StripeVerifyResponse,
   SyncLog,
   SyncStatus,
   UpdateCartItemRequest,
@@ -117,7 +127,7 @@ export const getHealthCheckQueryOptions = <
     Awaited<ReturnType<typeof healthCheck>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -152,7 +162,7 @@ export function useHealthCheck<
     Awaited<ReturnType<typeof healthCheck>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
@@ -364,7 +374,7 @@ export const getGetCustomerProfileQueryOptions = <
     Awaited<ReturnType<typeof getCustomerProfile>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -399,7 +409,7 @@ export function useGetCustomerProfile<
     Awaited<ReturnType<typeof getCustomerProfile>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetCustomerProfileQueryOptions(options);
@@ -525,7 +535,7 @@ export const getGetCustomerAddressesQueryOptions = <
     Awaited<ReturnType<typeof getCustomerAddresses>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -560,7 +570,7 @@ export function useGetCustomerAddresses<
     Awaited<ReturnType<typeof getCustomerAddresses>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetCustomerAddressesQueryOptions(options);
@@ -770,7 +780,7 @@ export const getGetRemoteConfigQueryOptions = <
     Awaited<ReturnType<typeof getRemoteConfig>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -805,7 +815,7 @@ export function useGetRemoteConfig<
     Awaited<ReturnType<typeof getRemoteConfig>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetRemoteConfigQueryOptions(options);
@@ -839,7 +849,7 @@ export const getDetectGeoQueryOptions = <
   TData = Awaited<ReturnType<typeof detectGeo>>,
   TError = ErrorType<unknown>,
 >(options?: {
-  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof detectGeo>>, TError, TData>>;
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof detectGeo>>, TError, TData> >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -870,7 +880,7 @@ export function useDetectGeo<
   TData = Awaited<ReturnType<typeof detectGeo>>,
   TError = ErrorType<unknown>,
 >(options?: {
-  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof detectGeo>>, TError, TData>>;
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof detectGeo>>, TError, TData> >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getDetectGeoQueryOptions(options);
@@ -925,7 +935,7 @@ export const getListProductsQueryOptions = <
       Awaited<ReturnType<typeof listProducts>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -963,7 +973,7 @@ export function useListProducts<
       Awaited<ReturnType<typeof listProducts>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -1007,7 +1017,7 @@ export const getGetProductQueryOptions = <
       Awaited<ReturnType<typeof getProduct>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -1050,7 +1060,7 @@ export function useGetProduct<
       Awaited<ReturnType<typeof getProduct>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -1113,7 +1123,7 @@ export const getSearchProductsAutocompleteQueryOptions = <
       Awaited<ReturnType<typeof searchProductsAutocomplete>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -1153,7 +1163,7 @@ export function useSearchProductsAutocomplete<
       Awaited<ReturnType<typeof searchProductsAutocomplete>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -1197,7 +1207,7 @@ export const getListCategoriesQueryOptions = <
     Awaited<ReturnType<typeof listCategories>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -1232,7 +1242,7 @@ export function useListCategories<
     Awaited<ReturnType<typeof listCategories>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getListCategoriesQueryOptions(options);
@@ -1266,7 +1276,7 @@ export const getGetCartQueryOptions = <
   TData = Awaited<ReturnType<typeof getCart>>,
   TError = ErrorType<unknown>,
 >(options?: {
-  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCart>>, TError, TData>>;
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCart>>, TError, TData> >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -1297,7 +1307,7 @@ export function useGetCart<
   TData = Awaited<ReturnType<typeof getCart>>,
   TError = ErrorType<unknown>,
 >(options?: {
-  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCart>>, TError, TData>>;
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCart>>, TError, TData> >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetCartQueryOptions(options);
@@ -1673,7 +1683,7 @@ export const getGetWishlistQueryOptions = <
     Awaited<ReturnType<typeof getWishlist>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -1708,7 +1718,7 @@ export function useGetWishlist<
     Awaited<ReturnType<typeof getWishlist>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetWishlistQueryOptions(options);
@@ -1935,7 +1945,7 @@ export const getListCustomerOrdersQueryOptions = <
       Awaited<ReturnType<typeof listCustomerOrders>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -1974,7 +1984,7 @@ export function useListCustomerOrders<
       Awaited<ReturnType<typeof listCustomerOrders>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -2104,7 +2114,7 @@ export const getGetCustomerOrderQueryOptions = <
       Awaited<ReturnType<typeof getCustomerOrder>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -2147,7 +2157,7 @@ export function useGetCustomerOrder<
       Awaited<ReturnType<typeof getCustomerOrder>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -2358,7 +2368,7 @@ export const getListShippingZonesQueryOptions = <
     Awaited<ReturnType<typeof listShippingZones>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -2393,7 +2403,7 @@ export function useListShippingZones<
     Awaited<ReturnType<typeof listShippingZones>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getListShippingZonesQueryOptions(options);
@@ -2519,7 +2529,7 @@ export const getGetAdminDashboardQueryOptions = <
     Awaited<ReturnType<typeof getAdminDashboard>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -2554,7 +2564,7 @@ export function useGetAdminDashboard<
     Awaited<ReturnType<typeof getAdminDashboard>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetAdminDashboardQueryOptions(options);
@@ -2609,7 +2619,7 @@ export const getGetRevenueChartQueryOptions = <
       Awaited<ReturnType<typeof getRevenueChart>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -2647,7 +2657,7 @@ export function useGetRevenueChart<
       Awaited<ReturnType<typeof getRevenueChart>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -2708,7 +2718,7 @@ export const getAdminListProductsQueryOptions = <
       Awaited<ReturnType<typeof adminListProducts>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -2747,7 +2757,7 @@ export function useAdminListProducts<
       Awaited<ReturnType<typeof adminListProducts>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -2878,7 +2888,7 @@ export const getAdminGetProductQueryOptions = <
       Awaited<ReturnType<typeof adminGetProduct>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -2921,7 +2931,7 @@ export function useAdminGetProduct<
       Awaited<ReturnType<typeof adminGetProduct>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -3220,7 +3230,7 @@ export const getAdminListCategoriesQueryOptions = <
     Awaited<ReturnType<typeof adminListCategories>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -3255,7 +3265,7 @@ export function useAdminListCategories<
     Awaited<ReturnType<typeof adminListCategories>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getAdminListCategoriesQueryOptions(options);
@@ -3567,7 +3577,7 @@ export const getAdminListOrdersQueryOptions = <
       Awaited<ReturnType<typeof adminListOrders>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -3605,7 +3615,7 @@ export function useAdminListOrders<
       Awaited<ReturnType<typeof adminListOrders>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -3649,7 +3659,7 @@ export const getAdminGetOrderQueryOptions = <
       Awaited<ReturnType<typeof adminGetOrder>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -3692,7 +3702,7 @@ export function useAdminGetOrder<
       Awaited<ReturnType<typeof adminGetOrder>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -3841,7 +3851,7 @@ export const getAdminListCustomersQueryOptions = <
       Awaited<ReturnType<typeof adminListCustomers>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -3880,7 +3890,7 @@ export function useAdminListCustomers<
       Awaited<ReturnType<typeof adminListCustomers>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -4008,7 +4018,7 @@ export const getAdminListBannersQueryOptions = <
     Awaited<ReturnType<typeof adminListBanners>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -4043,7 +4053,7 @@ export function useAdminListBanners<
     Awaited<ReturnType<typeof adminListBanners>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getAdminListBannersQueryOptions(options);
@@ -4340,7 +4350,7 @@ export const getAdminListSectionsQueryOptions = <
     Awaited<ReturnType<typeof adminListSections>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -4375,7 +4385,7 @@ export function useAdminListSections<
     Awaited<ReturnType<typeof adminListSections>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getAdminListSectionsQueryOptions(options);
@@ -4501,7 +4511,7 @@ export const getAdminGetConfigQueryOptions = <
     Awaited<ReturnType<typeof adminGetConfig>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -4536,7 +4546,7 @@ export function useAdminGetConfig<
     Awaited<ReturnType<typeof adminGetConfig>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getAdminGetConfigQueryOptions(options);
@@ -4662,7 +4672,7 @@ export const getAdminListCouponsQueryOptions = <
     Awaited<ReturnType<typeof adminListCoupons>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -4697,7 +4707,7 @@ export function useAdminListCoupons<
     Awaited<ReturnType<typeof adminListCoupons>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getAdminListCouponsQueryOptions(options);
@@ -5081,7 +5091,7 @@ export const getAdminListNotificationsQueryOptions = <
     Awaited<ReturnType<typeof adminListNotifications>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -5117,7 +5127,7 @@ export function useAdminListNotifications<
     Awaited<ReturnType<typeof adminListNotifications>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getAdminListNotificationsQueryOptions(options);
@@ -5157,7 +5167,7 @@ export const getGetSyncStatusQueryOptions = <
     Awaited<ReturnType<typeof getSyncStatus>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -5192,7 +5202,7 @@ export function useGetSyncStatus<
     Awaited<ReturnType<typeof getSyncStatus>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetSyncStatusQueryOptions(options);
@@ -5328,7 +5338,7 @@ export const getGetSyncLogsQueryOptions = <
       Awaited<ReturnType<typeof getSyncLogs>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
@@ -5366,7 +5376,7 @@ export function useGetSyncLogs<
       Awaited<ReturnType<typeof getSyncLogs>>,
       TError,
       TData
-    >>;
+    > >;
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -5407,7 +5417,7 @@ export const getGetWordpressConfigQueryOptions = <
     Awaited<ReturnType<typeof getWordpressConfig>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -5442,7 +5452,7 @@ export function useGetWordpressConfig<
     Awaited<ReturnType<typeof getWordpressConfig>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetWordpressConfigQueryOptions(options);
@@ -5568,7 +5578,7 @@ export const getAdminListShippingZonesQueryOptions = <
     Awaited<ReturnType<typeof adminListShippingZones>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -5604,7 +5614,7 @@ export function useAdminListShippingZones<
     Awaited<ReturnType<typeof adminListShippingZones>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getAdminListShippingZonesQueryOptions(options);
@@ -5901,7 +5911,7 @@ export const getAdminListPaymentGatewaysQueryOptions = <
     Awaited<ReturnType<typeof adminListPaymentGateways>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -5937,7 +5947,7 @@ export function useAdminListPaymentGateways<
     Awaited<ReturnType<typeof adminListPaymentGateways>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getAdminListPaymentGatewaysQueryOptions(options);
@@ -6068,7 +6078,7 @@ export const getAdminListStatusRewritesQueryOptions = <
     Awaited<ReturnType<typeof adminListStatusRewrites>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
@@ -6104,7 +6114,7 @@ export function useAdminListStatusRewrites<
     Awaited<ReturnType<typeof adminListStatusRewrites>>,
     TError,
     TData
-  >>;
+  > >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getAdminListStatusRewritesQueryOptions(options);
@@ -6200,4 +6210,601 @@ export const useAdminUpdateStatusRewrites = <
   TContext
 > => {
   return useMutation(getAdminUpdateStatusRewritesMutationOptions(options));
+};
+
+/**
+ * @summary Returns which payment gateways are configured server-side
+ */
+export const getGetPaymentStatusUrl = () => {
+  return `/api/payments/status`;
+};
+
+export const getPaymentStatus = async (
+  options?: RequestInit,
+): Promise<PaymentGatewayStatus> => {
+  return customFetch<PaymentGatewayStatus>(getGetPaymentStatusUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPaymentStatusQueryKey = () => {
+  return [`/api/payments/status`] as const;
+};
+
+export const getGetPaymentStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPaymentStatus>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<UseQueryOptions<
+    Awaited<ReturnType<typeof getPaymentStatus>>,
+    TError,
+    TData
+  > >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPaymentStatusQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPaymentStatus>>
+  > = ({ signal }) => getPaymentStatus({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPaymentStatus>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPaymentStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPaymentStatus>>
+>;
+export type GetPaymentStatusQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Returns which payment gateways are configured server-side
+ */
+
+export function useGetPaymentStatus<
+  TData = Awaited<ReturnType<typeof getPaymentStatus>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<UseQueryOptions<
+    Awaited<ReturnType<typeof getPaymentStatus>>,
+    TError,
+    TData
+  > >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPaymentStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a Stripe Checkout Session
+ */
+export const getCreateStripeCheckoutUrl = () => {
+  return `/api/payments/stripe/checkout`;
+};
+
+export const createStripeCheckout = async (
+  stripeCheckoutRequest: StripeCheckoutRequest,
+  options?: RequestInit,
+): Promise<StripeCheckoutResponse> => {
+  return customFetch<StripeCheckoutResponse>(getCreateStripeCheckoutUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(stripeCheckoutRequest),
+  });
+};
+
+export const getCreateStripeCheckoutMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStripeCheckout>>,
+    TError,
+    { data: BodyType<StripeCheckoutRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStripeCheckout>>,
+  TError,
+  { data: BodyType<StripeCheckoutRequest> },
+  TContext
+> => {
+  const mutationKey = ["createStripeCheckout"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStripeCheckout>>,
+    { data: BodyType<StripeCheckoutRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createStripeCheckout(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateStripeCheckoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStripeCheckout>>
+>;
+export type CreateStripeCheckoutMutationBody = BodyType<StripeCheckoutRequest>;
+export type CreateStripeCheckoutMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a Stripe Checkout Session
+ */
+export const useCreateStripeCheckout = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStripeCheckout>>,
+    TError,
+    { data: BodyType<StripeCheckoutRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createStripeCheckout>>,
+  TError,
+  { data: BodyType<StripeCheckoutRequest> },
+  TContext
+> => {
+  return useMutation(getCreateStripeCheckoutMutationOptions(options));
+};
+
+/**
+ * @summary Verify a Stripe Checkout Session payment status
+ */
+export const getVerifyStripeSessionUrl = (sessionId: string) => {
+  return `/api/payments/stripe/verify/${sessionId}`;
+};
+
+export const verifyStripeSession = async (
+  sessionId: string,
+  options?: RequestInit,
+): Promise<StripeVerifyResponse> => {
+  return customFetch<StripeVerifyResponse>(
+    getVerifyStripeSessionUrl(sessionId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getVerifyStripeSessionQueryKey = (sessionId: string) => {
+  return [`/api/payments/stripe/verify/${sessionId}`] as const;
+};
+
+export const getVerifyStripeSessionQueryOptions = <
+  TData = Awaited<ReturnType<typeof verifyStripeSession>>,
+  TError = ErrorType<unknown>,
+>(
+  sessionId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<
+      Awaited<ReturnType<typeof verifyStripeSession>>,
+      TError,
+      TData
+    > >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getVerifyStripeSessionQueryKey(sessionId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof verifyStripeSession>>
+  > = ({ signal }) =>
+    verifyStripeSession(sessionId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!sessionId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof verifyStripeSession>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type VerifyStripeSessionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof verifyStripeSession>>
+>;
+export type VerifyStripeSessionQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Verify a Stripe Checkout Session payment status
+ */
+
+export function useVerifyStripeSession<
+  TData = Awaited<ReturnType<typeof verifyStripeSession>>,
+  TError = ErrorType<unknown>,
+>(
+  sessionId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<
+      Awaited<ReturnType<typeof verifyStripeSession>>,
+      TError,
+      TData
+    > >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getVerifyStripeSessionQueryOptions(sessionId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a PayPal order and return the approval URL
+ */
+export const getCreatePaypalOrderUrl = () => {
+  return `/api/payments/paypal/create`;
+};
+
+export const createPaypalOrder = async (
+  paypalCreateRequest: PaypalCreateRequest,
+  options?: RequestInit,
+): Promise<PaypalCreateResponse> => {
+  return customFetch<PaypalCreateResponse>(getCreatePaypalOrderUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(paypalCreateRequest),
+  });
+};
+
+export const getCreatePaypalOrderMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPaypalOrder>>,
+    TError,
+    { data: BodyType<PaypalCreateRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPaypalOrder>>,
+  TError,
+  { data: BodyType<PaypalCreateRequest> },
+  TContext
+> => {
+  const mutationKey = ["createPaypalOrder"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPaypalOrder>>,
+    { data: BodyType<PaypalCreateRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createPaypalOrder(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePaypalOrderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPaypalOrder>>
+>;
+export type CreatePaypalOrderMutationBody = BodyType<PaypalCreateRequest>;
+export type CreatePaypalOrderMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a PayPal order and return the approval URL
+ */
+export const useCreatePaypalOrder = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPaypalOrder>>,
+    TError,
+    { data: BodyType<PaypalCreateRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createPaypalOrder>>,
+  TError,
+  { data: BodyType<PaypalCreateRequest> },
+  TContext
+> => {
+  return useMutation(getCreatePaypalOrderMutationOptions(options));
+};
+
+/**
+ * @summary Capture a PayPal order after user approval
+ */
+export const getCapturePaypalOrderUrl = () => {
+  return `/api/payments/paypal/capture`;
+};
+
+export const capturePaypalOrder = async (
+  paypalCaptureRequest: PaypalCaptureRequest,
+  options?: RequestInit,
+): Promise<PaypalCaptureResponse> => {
+  return customFetch<PaypalCaptureResponse>(getCapturePaypalOrderUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(paypalCaptureRequest),
+  });
+};
+
+export const getCapturePaypalOrderMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof capturePaypalOrder>>,
+    TError,
+    { data: BodyType<PaypalCaptureRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof capturePaypalOrder>>,
+  TError,
+  { data: BodyType<PaypalCaptureRequest> },
+  TContext
+> => {
+  const mutationKey = ["capturePaypalOrder"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof capturePaypalOrder>>,
+    { data: BodyType<PaypalCaptureRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return capturePaypalOrder(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CapturePaypalOrderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof capturePaypalOrder>>
+>;
+export type CapturePaypalOrderMutationBody = BodyType<PaypalCaptureRequest>;
+export type CapturePaypalOrderMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Capture a PayPal order after user approval
+ */
+export const useCapturePaypalOrder = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof capturePaypalOrder>>,
+    TError,
+    { data: BodyType<PaypalCaptureRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof capturePaypalOrder>>,
+  TError,
+  { data: BodyType<PaypalCaptureRequest> },
+  TContext
+> => {
+  return useMutation(getCapturePaypalOrderMutationOptions(options));
+};
+
+/**
+ * @summary Generate JazzCash payment session token
+ */
+export const getInitiateJazzcashUrl = () => {
+  return `/api/payments/jazzcash`;
+};
+
+export const initiateJazzcash = async (
+  localPaymentRequest: LocalPaymentRequest,
+  options?: RequestInit,
+): Promise<LocalPaymentFormResponse> => {
+  return customFetch<LocalPaymentFormResponse>(getInitiateJazzcashUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(localPaymentRequest),
+  });
+};
+
+export const getInitiateJazzcashMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof initiateJazzcash>>,
+    TError,
+    { data: BodyType<LocalPaymentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof initiateJazzcash>>,
+  TError,
+  { data: BodyType<LocalPaymentRequest> },
+  TContext
+> => {
+  const mutationKey = ["initiateJazzcash"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof initiateJazzcash>>,
+    { data: BodyType<LocalPaymentRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return initiateJazzcash(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type InitiateJazzcashMutationResult = NonNullable<
+  Awaited<ReturnType<typeof initiateJazzcash>>
+>;
+export type InitiateJazzcashMutationBody = BodyType<LocalPaymentRequest>;
+export type InitiateJazzcashMutationError = ErrorType<void>;
+
+/**
+ * @summary Generate JazzCash payment session token
+ */
+export const useInitiateJazzcash = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof initiateJazzcash>>,
+    TError,
+    { data: BodyType<LocalPaymentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof initiateJazzcash>>,
+  TError,
+  { data: BodyType<LocalPaymentRequest> },
+  TContext
+> => {
+  return useMutation(getInitiateJazzcashMutationOptions(options));
+};
+
+/**
+ * @summary Generate Easypaisa payment session token
+ */
+export const getInitiateEasypaisaUrl = () => {
+  return `/api/payments/easypaisa`;
+};
+
+export const initiateEasypaisa = async (
+  localPaymentRequest: LocalPaymentRequest,
+  options?: RequestInit,
+): Promise<LocalPaymentFormResponse> => {
+  return customFetch<LocalPaymentFormResponse>(getInitiateEasypaisaUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(localPaymentRequest),
+  });
+};
+
+export const getInitiateEasypaisaMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof initiateEasypaisa>>,
+    TError,
+    { data: BodyType<LocalPaymentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof initiateEasypaisa>>,
+  TError,
+  { data: BodyType<LocalPaymentRequest> },
+  TContext
+> => {
+  const mutationKey = ["initiateEasypaisa"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof initiateEasypaisa>>,
+    { data: BodyType<LocalPaymentRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return initiateEasypaisa(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type InitiateEasypaisaMutationResult = NonNullable<
+  Awaited<ReturnType<typeof initiateEasypaisa>>
+>;
+export type InitiateEasypaisaMutationBody = BodyType<LocalPaymentRequest>;
+export type InitiateEasypaisaMutationError = ErrorType<void>;
+
+/**
+ * @summary Generate Easypaisa payment session token
+ */
+export const useInitiateEasypaisa = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof initiateEasypaisa>>,
+    TError,
+    { data: BodyType<LocalPaymentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof initiateEasypaisa>>,
+  TError,
+  { data: BodyType<LocalPaymentRequest> },
+  TContext
+> => {
+  return useMutation(getInitiateEasypaisaMutationOptions(options));
 };

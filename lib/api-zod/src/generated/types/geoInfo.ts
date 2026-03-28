@@ -10,6 +10,8 @@ import type { ShippingZone } from "./shippingZone";
 export interface GeoInfo {
   countryCode: string;
   currency: string;
+  /** Exchange rate relative to PKR (1 for PKR, <1 for stronger currencies) */
+  exchangeRate: number;
   shippingZone?: ShippingZone;
   paymentMethods: string[];
 }

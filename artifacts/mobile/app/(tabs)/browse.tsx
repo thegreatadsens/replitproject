@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, FlatList, TextInput, Pressable, ScrollView, Platform, RefreshControl, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TextInput, Pressable, ScrollView, Platform, RefreshControl, ActivityIndicator, useWindowDimensions, Image } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -152,7 +152,10 @@ export default function BrowseScreen() {
           <Text style={[styles.chipText, selectedCategory === null && styles.chipTextActive]}>All</Text>
         </Pressable>
         {(categories ?? []).filter(c => c.isVisible).map(cat => (
-          <Pressable key={cat.id} onPress={() => handleCategorySelect(cat.id)} style={[styles.chip, selectedCategory === cat.id && styles.chipActive]}>
+          <Pressable key={cat.id} onPress={() => handleCategorySelect(cat.id)} style={[styles.chip, selectedCategory === cat.id && styles.chipActive, cat.iconUrl ? styles.chipWithIcon : {}]}>
+            {cat.iconUrl ? (
+              <Image source={{ uri: cat.iconUrl }} style={styles.chipIcon} resizeMode="cover" />
+            ) : null}
             <Text style={[styles.chipText, selectedCategory === cat.id && styles.chipTextActive]}>{cat.name}</Text>
           </Pressable>
         ))}
@@ -202,10 +205,12 @@ const styles = StyleSheet.create({
   searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.bgCard, borderRadius: ms(12), paddingHorizontal: ms(14), height: ms(44), gap: ms(10), borderWidth: 1, borderColor: C.border },
   searchInput: { flex: 1, color: C.text, fontSize: sp(15), fontFamily: 'Inter_400Regular' },
   filterScroll: { paddingHorizontal: ms(16), gap: ms(8), paddingBottom: ms(12) },
-  chip: { paddingHorizontal: ms(14), paddingVertical: ms(7), borderRadius: ms(20), backgroundColor: C.bgCard, borderWidth: 1, borderColor: C.border },
+  chip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: ms(14), paddingVertical: ms(7), borderRadius: ms(20), backgroundColor: C.bgCard, borderWidth: 1, borderColor: C.border },
+  chipWithIcon: { paddingLeft: ms(6) },
   chipActive: { backgroundColor: C.primary, borderColor: C.primary },
   chipText: { color: C.textSecondary, fontSize: sp(13), fontFamily: 'Inter_500Medium' },
   chipTextActive: { color: C.white },
+  chipIcon: { width: ms(20), height: ms(20), borderRadius: ms(10), marginRight: ms(5) },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: ms(12), paddingHorizontal: ms(16) },
   flatContent: { paddingHorizontal: ms(16), paddingTop: ms(4) },
   row: { gap: ms(12), marginBottom: ms(12) },

@@ -3,13 +3,41 @@ import { useAdminListCategories, useAdminCreateCategory, useAdminUpdateCategory,
 import { getAuthRequestOptions } from "@/lib/utils";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Grid3X3, Plus, Edit2, Trash2, Eye, EyeOff, Check, X } from "lucide-react";
+import { Plus, Edit2, Trash2, Eye, EyeOff, Check, X, ImageIcon } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
 type Category = { id: number; name: string; iconUrl: string | null; color: string | null; sortOrder: number; isVisible: boolean; productCount: number };
 
 const PRESET_COLORS = ['#FF6B35', '#3B82F6', '#22C55E', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4', '#EF4444'];
+
+function CategoryAvatar({ iconUrl, color, name, size = 32 }: { iconUrl: string | null; color: string | null; name: string; size?: number }) {
+  const bg = (color ?? '#FF6B35') + '20';
+  const fg = color ?? '#FF6B35';
+  if (iconUrl) {
+    return (
+      <div
+        className="rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center"
+        style={{ width: size, height: size, backgroundColor: bg }}
+      >
+        <img
+          src={iconUrl}
+          alt={name}
+          style={{ width: size, height: size, objectFit: 'cover' }}
+          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+        />
+      </div>
+    );
+  }
+  return (
+    <div
+      className="rounded-xl flex-shrink-0 flex items-center justify-center font-bold text-sm"
+      style={{ width: size, height: size, backgroundColor: bg, color: fg }}
+    >
+      {name.charAt(0).toUpperCase()}
+    </div>
+  );
+}
 
 export default function Categories() {
   const qc = useQueryClient();
@@ -25,26 +53,30 @@ export default function Categories() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState('');
   const [editColor, setEditColor] = useState('');
+  const [editIconUrl, setEditIconUrl] = useState('');
+
   const [showAdd, setShowAdd] = useState(false);
   const [newName, setNewName] = useState('');
   const [newColor, setNewColor] = useState(PRESET_COLORS[0]);
+  const [newIconUrl, setNewIconUrl] = useState('');
 
   const startEdit = (cat: Category) => {
     setEditingId(cat.id);
     setEditName(cat.name);
     setEditColor(cat.color ?? '');
+    setEditIconUrl(cat.iconUrl ?? '');
   };
 
   const saveEdit = (id: number) => {
-    updateCat.mutate({ id, data: { name: editName, color: editColor || null } }, {
+    updateCat.mutate({ id, data: { name: editName, iconUrl: editIconUrl || null, color: editColor || null } }, {
       onSuccess: () => { setEditingId(null); toast({ title: 'Category updated' }); },
     });
   };
 
   const handleCreate = () => {
     if (!newName.trim()) return;
-    createCat.mutate({ data: { name: newName.trim(), color: newColor } }, {
-      onSuccess: () => { setShowAdd(false); setNewName(''); toast({ title: 'Category created' }); },
+    createCat.mutate({ data: { name: newName.trim(), iconUrl: newIconUrl || null, color: newColor } }, {
+      onSuccess: () => { setShowAdd(false); setNewName(''); setNewIconUrl(''); toast({ title: 'Category created' }); },
     });
   };
 
@@ -75,16 +107,31 @@ export default function Categories() {
       {showAdd && (
         <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
           <h3 className="text-white font-semibold">New Category</h3>
-          <div className="flex gap-3">
-            <input
-              type="text"
-              placeholder="Category name..."
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
-              className="flex-1 bg-background border border-border rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-primary"
-              autoFocus
-            />
+          <input
+            type="text"
+            placeholder="Category name..."
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
+            className="w-full bg-background border border-border rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-primary"
+            autoFocus
+          />
+          <div className="flex items-center gap-3">
+            <div className="flex-1 relative">
+              <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <input
+                type="url"
+                placeholder="Image URL (optional)..."
+                value={newIconUrl}
+                onChange={(e) => setNewIconUrl(e.target.value)}
+                className="w-full bg-background border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-primary"
+              />
+            </div>
+            {newIconUrl && (
+              <div className="w-10 h-10 rounded-xl overflow-hidden border border-border flex-shrink-0">
+                <img src={newIconUrl} alt="preview" className="w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
+              </div>
+            )}
           </div>
           <div>
             <p className="text-muted-foreground text-xs mb-2">Color</p>
@@ -103,7 +150,7 @@ export default function Categories() {
             <button onClick={handleCreate} disabled={!newName.trim()} className="bg-primary text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium disabled:opacity-50">
               Create
             </button>
-            <button onClick={() => { setShowAdd(false); setNewName(''); }} className="bg-card border border-border text-white px-4 py-2 rounded-xl text-sm">
+            <button onClick={() => { setShowAdd(false); setNewName(''); setNewIconUrl(''); }} className="bg-card border border-border text-white px-4 py-2 rounded-xl text-sm">
               Cancel
             </button>
           </div>
@@ -131,32 +178,47 @@ export default function Categories() {
                 <tr key={cat.id} className="hover:bg-background/40 transition-colors">
                   <td className="px-5 py-4">
                     {editingId === cat.id ? (
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          onKeyDown={(e) => e.key === 'Enter' && saveEdit(cat.id)}
-                          className="bg-background border border-border rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-primary w-40"
-                          autoFocus
-                        />
-                        <div className="flex gap-1">
-                          {PRESET_COLORS.map(c => (
-                            <button key={c} onClick={() => setEditColor(c)} className={`w-5 h-5 rounded-full border ${editColor === c ? 'border-white' : 'border-transparent'}`} style={{ backgroundColor: c }} />
-                          ))}
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <input
+                            type="text"
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && saveEdit(cat.id)}
+                            className="bg-background border border-border rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-primary w-36"
+                            autoFocus
+                          />
+                          <div className="flex gap-1">
+                            {PRESET_COLORS.map(c => (
+                              <button key={c} onClick={() => setEditColor(c)} className={`w-5 h-5 rounded-full border ${editColor === c ? 'border-white' : 'border-transparent'}`} style={{ backgroundColor: c }} />
+                            ))}
+                          </div>
+                          <button onClick={() => saveEdit(cat.id)} className="text-green-400 hover:text-green-300">
+                            <Check className="w-4 h-4" />
+                          </button>
+                          <button onClick={() => setEditingId(null)} className="text-muted-foreground hover:text-white">
+                            <X className="w-4 h-4" />
+                          </button>
                         </div>
-                        <button onClick={() => saveEdit(cat.id)} className="text-green-400 hover:text-green-300">
-                          <Check className="w-4 h-4" />
-                        </button>
-                        <button onClick={() => setEditingId(null)} className="text-muted-foreground hover:text-white">
-                          <X className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <ImageIcon className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                          <input
+                            type="url"
+                            placeholder="Image URL..."
+                            value={editIconUrl}
+                            onChange={(e) => setEditIconUrl(e.target.value)}
+                            className="bg-background border border-border rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-primary flex-1 min-w-0"
+                          />
+                          {editIconUrl && (
+                            <div className="w-8 h-8 rounded-lg overflow-hidden border border-border flex-shrink-0">
+                              <img src={editIconUrl} alt="preview" className="w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ) : (
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: (cat.color ?? '#FF6B35') + '20' }}>
-                          <Grid3X3 className="w-4 h-4" style={{ color: cat.color ?? '#FF6B35' }} />
-                        </div>
+                        <CategoryAvatar iconUrl={cat.iconUrl} color={cat.color} name={cat.name} size={32} />
                         <span className="text-white font-medium text-sm">{cat.name}</span>
                       </div>
                     )}

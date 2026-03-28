@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl, Platform, Image } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -102,33 +102,35 @@ function CategoryRow() {
   const { t } = useTranslation();
   const { data: categories, isLoading } = useListCategories();
 
-  const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
-    default: 'grid',
-    Phones: 'smartphone',
-    Cases: 'shield',
-    Chargers: 'zap',
-    Earphones: 'headphones',
-    Cables: 'link',
-    'Screen Guards': 'monitor',
-    Accessories: 'package',
-  };
-
-  const visibleCats = (categories ?? []).filter(c => c.isVisible).slice(0, 8);
+  const visibleCats = (categories ?? []).filter(c => c.isVisible).slice(0, 10);
 
   return (
     <View style={styles.categorySection}>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{t('home.categories')}</Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
-        {visibleCats.map(cat => (
-          <Pressable key={cat.id} onPress={() => router.push(`/category/${cat.id}`)} style={styles.catItem}>
-            <View style={[styles.catIcon, cat.color ? { backgroundColor: cat.color + '20', borderColor: cat.color + '40' } : {}]}>
-              <Feather name={ICONS[cat.name] ?? ICONS.default} size={20} color={cat.color ?? C.primary} />
-            </View>
-            <Text style={styles.catName} numberOfLines={1}>{cat.name}</Text>
-          </Pressable>
-        ))}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: ms(16), gap: ms(12) }}>
+        {visibleCats.map(cat => {
+          const bg = cat.color ? cat.color + '22' : C.bgCard;
+          const border = cat.color ? cat.color + '44' : C.border;
+          const letter = (cat.name || '?').charAt(0).toUpperCase();
+          return (
+            <Pressable key={cat.id} onPress={() => router.push(`/category/${cat.id}`)} style={styles.catItem}>
+              <View style={[styles.catIcon, { backgroundColor: bg, borderColor: border }]}>
+                {cat.iconUrl ? (
+                  <Image
+                    source={{ uri: cat.iconUrl }}
+                    style={styles.catImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Text style={[styles.catInitial, { color: cat.color ?? C.primary }]}>{letter}</Text>
+                )}
+              </View>
+              <Text style={styles.catName} numberOfLines={2}>{cat.name}</Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
     </View>
   );
@@ -206,7 +208,9 @@ const styles = StyleSheet.create({
   seeAll: { color: C.primary, fontSize: sp(13), fontFamily: 'Inter_500Medium' },
   horizScroll: { paddingHorizontal: ms(16) },
   sectionWrap: { marginTop: ms(24) },
-  catItem: { alignItems: 'center', gap: ms(6), width: ms(64) },
-  catIcon: { width: ms(56), height: ms(56), borderRadius: ms(28), backgroundColor: C.bgCard, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: C.border },
-  catName: { color: C.textSecondary, fontSize: sp(11), fontFamily: 'Inter_500Medium', textAlign: 'center' },
+  catItem: { alignItems: 'center', gap: ms(7), width: ms(70) },
+  catIcon: { width: ms(62), height: ms(62), borderRadius: ms(18), backgroundColor: C.bgCard, justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, borderColor: C.border, overflow: 'hidden' },
+  catImage: { width: ms(62), height: ms(62), borderRadius: ms(18) },
+  catInitial: { fontSize: sp(22), fontFamily: 'Inter_700Bold' },
+  catName: { color: C.textSecondary, fontSize: sp(11), fontFamily: 'Inter_500Medium', textAlign: 'center', lineHeight: sp(14) },
 });

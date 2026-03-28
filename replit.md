@@ -104,10 +104,26 @@ pnpm --filter @workspace/api-client-react run codegen
 - Multi-region currencies: PK→PKR, GB→GBP, DE/FR/IT/ES/NL/BE/AT/PT/FI/IE→EUR, AE/SA→AED, CA→CAD, AU→AUD, others→USD
 
 ### TypeScript Quality
-- Zero `as any` casts in admin panel pages (notifications/coupons/settings/banners)
+- Zero `as any` casts across all three packages (mobile, admin-panel, api-server)
 - `SendNotificationRequestSegment`, `CouponRequestType`, `BannerRequestLinkType` types used directly
 - `RemoteConfig` type used for settings page (no casts); field names aligned to schema
-- All admin pages pass clean `tsc --noEmit` (exit code 0)
-- Mobile app: `tsc --noEmit` exit code 0 (all screens, contexts, components)
-- Generated api.ts: all query hooks use `Partial<UseQueryOptions<>>` (66 occurrences) to avoid required `queryKey` misuse
-- `browse.tsx`: `ListProductsSortBy` imported and used for proper sort param typing (no `as any`)
+- All three pass clean `tsc --noEmit` (exit code 0): mobile, admin-panel, api-server
+- Generated api.ts: all query hooks use `Partial<UseQueryOptions<>>` (66 occurrences)
+- `browse.tsx`: `ListProductsSortBy` imported for sort param typing
+- Error handlers use typed catch blocks (`err: unknown` + narrowed type assertions)
+
+### Scheduled Background Jobs (scheduler.ts)
+- Exchange rate fetch from open.er-api.com → DB every 1 hour (with Fixer.io fallback)
+- Abandoned cart detection every 30 minutes
+- Stock alert creation (low stock / out of stock) every 1 hour
+- WordPress product sync every 6 hours (only if WP configured)
+- All jobs log failures with structured pino logger; no silent swallowing
+
+### Stealth Image Policy
+- All product images routed through `/api/image?url=...` proxy when Cloudinary URL absent
+- Admin dashboard, product list, product detail, related products all use `stealthImageUrl()` helper
+- `/api/image` endpoint fetches upstream with 10s timeout, caches response 24h, forwards content-type
+
+### New DB Tables
+- `abandoned_carts` — tracks carts idle >30min with items snapshot, totalValue, recoveredAt
+- `stock_alerts` — tracks low_stock / out_of_stock / back_in_stock per product

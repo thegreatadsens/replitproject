@@ -7,6 +7,7 @@
  */
 import type { ProductCard } from "./productCard";
 import type { ProductVariant } from "./productVariant";
+import type { ReviewsSummary } from "./reviewsSummary";
 
 export interface ProductDetail {
   id: number;
@@ -28,5 +29,6 @@ export interface ProductDetail {
   /** @nullable */
   deliveryText?: string | null;
   variants: ProductVariant[];
+  reviewsSummary: ReviewsSummary;
   relatedProducts: ProductCard[];
 }

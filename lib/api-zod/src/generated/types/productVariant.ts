@@ -13,4 +13,11 @@ export interface ProductVariant {
   /** @nullable */
   price?: number | null;
   stockQty: number;
+  /** @nullable */
+  sku?: string | null;
+  /** @nullable */
+  imageUrl?: string | null;
+  sortOrder: number;
+  /** @nullable */
+  combinationKey?: string | null;
 }

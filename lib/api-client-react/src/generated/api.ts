@@ -48,11 +48,13 @@ import type {
   CouponValidateRequest,
   CouponValidateResponse,
   CreateOrderRequest,
+  CreateProductReviewBody,
   CustomerOrder,
   CustomerProfile,
   ErrorResponse,
   GeoInfo,
   GetProductParams,
+  GetProductReviewsParams,
   GetRevenueChartParams,
   GetSyncLogsParams,
   HealthStatus,
@@ -74,10 +76,12 @@ import type {
   ProductCard,
   ProductDetail,
   ProductListResponse,
+  ProductReview,
   PushNotification,
   RegisterRequest,
   RemoteConfig,
   RevenueDataPoint,
+  ReviewsResponse,
   SearchProductsAutocompleteParams,
   SendNotificationRequest,
   ShippingZone,
@@ -1202,6 +1206,203 @@ export function useSearchProductsAutocomplete<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get reviews for a product
+ */
+export const getGetProductReviewsUrl = (
+  id: number,
+  params?: GetProductReviewsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/products/${id}/reviews?${stringifiedParams}`
+    : `/api/products/${id}/reviews`;
+};
+
+export const getProductReviews = async (
+  id: number,
+  params?: GetProductReviewsParams,
+  options?: RequestInit,
+): Promise<ReviewsResponse> => {
+  return customFetch<ReviewsResponse>(getGetProductReviewsUrl(id, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetProductReviewsQueryKey = (
+  id: number,
+  params?: GetProductReviewsParams,
+) => {
+  return [`/api/products/${id}/reviews`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetProductReviewsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getProductReviews>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  params?: GetProductReviewsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<
+      Awaited<ReturnType<typeof getProductReviews>>,
+      TError,
+      TData
+    > >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetProductReviewsQueryKey(id, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getProductReviews>>
+  > = ({ signal }) =>
+    getProductReviews(id, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getProductReviews>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetProductReviewsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getProductReviews>>
+>;
+export type GetProductReviewsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get reviews for a product
+ */
+
+export function useGetProductReviews<
+  TData = Awaited<ReturnType<typeof getProductReviews>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  params?: GetProductReviewsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<
+      Awaited<ReturnType<typeof getProductReviews>>,
+      TError,
+      TData
+    > >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetProductReviewsQueryOptions(id, params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Submit a review for a product
+ */
+export const getCreateProductReviewUrl = (id: number) => {
+  return `/api/products/${id}/reviews`;
+};
+
+export const createProductReview = async (
+  id: number,
+  createProductReviewBody: CreateProductReviewBody,
+  options?: RequestInit,
+): Promise<ProductReview> => {
+  return customFetch<ProductReview>(getCreateProductReviewUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createProductReviewBody),
+  });
+};
+
+export const getCreateProductReviewMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createProductReview>>,
+    TError,
+    { id: number; data: BodyType<CreateProductReviewBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createProductReview>>,
+  TError,
+  { id: number; data: BodyType<CreateProductReviewBody> },
+  TContext
+> => {
+  const mutationKey = ["createProductReview"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createProductReview>>,
+    { id: number; data: BodyType<CreateProductReviewBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createProductReview(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateProductReviewMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createProductReview>>
+>;
+export type CreateProductReviewMutationBody = BodyType<CreateProductReviewBody>;
+export type CreateProductReviewMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Submit a review for a product
+ */
+export const useCreateProductReview = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createProductReview>>,
+    TError,
+    { id: number; data: BodyType<CreateProductReviewBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createProductReview>>,
+  TError,
+  { id: number; data: BodyType<CreateProductReviewBody> },
+  TContext
+> => {
+  return useMutation(getCreateProductReviewMutationOptions(options));
+};
 
 /**
  * @summary List visible categories

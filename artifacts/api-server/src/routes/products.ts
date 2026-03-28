@@ -1,8 +1,8 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { productsTable, productImagesTable, productVariantsTable } from "@workspace/db";
+import { productsTable, productImagesTable, productVariantsTable, productReviewsTable } from "@workspace/db";
 import type { Product } from "@workspace/db";
-import { eq, and, like, gte, lte, desc, asc, sql, inArray } from "drizzle-orm";
+import { eq, and, like, gte, lte, desc, asc, sql, inArray, avg, count } from "drizzle-orm";
 import type { SQL, AnyColumn } from "drizzle-orm";
 import { resolveStealthImageUrl, getCachedCloudinaryConfig, ALLOWED_IMAGE_HOSTS, PRIVATE_IP_RE } from "../lib/image-proxy";
 import { convertDbPriceToDisplay, getCachedRates } from "../lib/exchange-rates";
@@ -183,9 +183,12 @@ router.get("/products/:id", async (req, res): Promise<void> => {
 
   if (!product) { res.status(404).json({ error: "Product not found" }); return; }
 
-  const [images, variants] = await Promise.all([
+  const [images, variants, reviewAgg] = await Promise.all([
     db.select().from(productImagesTable).where(eq(productImagesTable.productId, id)),
-    db.select().from(productVariantsTable).where(eq(productVariantsTable.productId, id)),
+    db.select().from(productVariantsTable).where(eq(productVariantsTable.productId, id)).orderBy(asc(productVariantsTable.sortOrder)),
+    db.select({ avgRating: avg(productReviewsTable.rating), total: count(productReviewsTable.id) })
+      .from(productReviewsTable)
+      .where(and(eq(productReviewsTable.productId, id), eq(productReviewsTable.isApproved, true))),
   ]);
 
   const relatedProducts = await db.select().from(productsTable)
@@ -224,8 +227,14 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     variants: variants.map(v => ({
       id: v.id, name: v.name, value: v.value,
       price: convertDbPriceToDisplay(v.price ?? 0, currency, rates),
-      stockQty: v.stockQty,
+      stockQty: v.stockQty, sku: v.sku,
+      imageUrl: v.imageUrl, sortOrder: v.sortOrder,
+      combinationKey: v.combinationKey,
     })),
+    reviewsSummary: {
+      avgRating: reviewAgg[0]?.avgRating ? parseFloat(Number(reviewAgg[0].avgRating).toFixed(1)) : 0,
+      total: Number(reviewAgg[0]?.total ?? 0),
+    },
     relatedProducts: relatedProducts
       .filter(p => p.id !== id)
       .slice(0, 5)

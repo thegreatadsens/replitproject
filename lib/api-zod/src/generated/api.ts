@@ -329,8 +329,16 @@ export const GetProductResponse = zod.object({
       value: zod.string(),
       price: zod.number().nullish(),
       stockQty: zod.number(),
+      sku: zod.string().nullish(),
+      imageUrl: zod.string().nullish(),
+      sortOrder: zod.number(),
+      combinationKey: zod.string().nullish(),
     }),
   ),
+  reviewsSummary: zod.object({
+    avgRating: zod.number(),
+    total: zod.number(),
+  }),
   relatedProducts: zod.array(
     zod.object({
       id: zod.number(),
@@ -357,6 +365,59 @@ export const SearchProductsAutocompleteResponseItem = zod.string();
 export const SearchProductsAutocompleteResponse = zod.array(
   SearchProductsAutocompleteResponseItem,
 );
+
+/**
+ * @summary Get reviews for a product
+ */
+export const GetProductReviewsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const getProductReviewsQueryPageDefault = 1;
+export const getProductReviewsQueryLimitDefault = 10;
+
+export const GetProductReviewsQueryParams = zod.object({
+  page: zod.coerce.number().default(getProductReviewsQueryPageDefault),
+  limit: zod.coerce.number().default(getProductReviewsQueryLimitDefault),
+});
+
+export const GetProductReviewsResponse = zod.object({
+  summary: zod.object({
+    avgRating: zod.number(),
+    total: zod.number(),
+  }),
+  reviews: zod.array(
+    zod.object({
+      id: zod.number(),
+      reviewerName: zod.string(),
+      rating: zod.number(),
+      comment: zod.string().nullish(),
+      verifiedPurchase: zod.boolean(),
+      helpfulCount: zod.number(),
+      createdAt: zod.string(),
+    }),
+  ),
+  page: zod.number(),
+  limit: zod.number(),
+  total: zod.number(),
+  totalPages: zod.number(),
+});
+
+/**
+ * @summary Submit a review for a product
+ */
+export const CreateProductReviewParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const createProductReviewBodyRatingMax = 5;
+
+export const CreateProductReviewBody = zod.object({
+  reviewerName: zod.string(),
+  reviewerEmail: zod.string().optional(),
+  rating: zod.number().min(1).max(createProductReviewBodyRatingMax),
+  comment: zod.string().optional(),
+});
 
 /**
  * @summary List visible categories

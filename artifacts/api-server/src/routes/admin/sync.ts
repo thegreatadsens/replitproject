@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { syncLogsTable, remoteConfigTable, productsTable, productImagesTable } from "@workspace/db";
+import { syncLogsTable, remoteConfigTable, productsTable, productImagesTable, productVariantsTable, productReviewsTable } from "@workspace/db";
 import { eq, desc, sql } from "drizzle-orm";
 import { requireAdmin } from "../../lib/auth";
 import { logger } from "../../lib/logger";
@@ -26,6 +26,34 @@ interface WpProduct {
   in_stock: boolean;
   images: WpImage[];
   meta_data: WpMetaData[];
+  type: string;
+}
+
+interface WpAttribute {
+  name: string;
+  option: string;
+}
+
+interface WpVariation {
+  id: number;
+  sku: string;
+  price: string;
+  regular_price: string;
+  stock_quantity: number | null;
+  in_stock: boolean;
+  image: WpImage | null;
+  attributes: WpAttribute[];
+}
+
+interface WpReview {
+  id: number;
+  reviewer: string;
+  reviewer_email: string;
+  rating: number;
+  review: string;
+  verified: boolean;
+  date_created: string;
+  status: string;
 }
 
 interface WpSyncConfig {
@@ -52,41 +80,103 @@ export async function runSync(): Promise<void> {
     }
 
     const axios = (await import("axios")).default;
-    const response = await axios.get<WpProduct[]>(`${wpConfig.siteUrl}/wp-json/wc/v3/products`, {
-      auth: { username: wpConfig.consumerKey, password: wpConfig.consumerSecret },
-      params: { per_page: 100 },
-      timeout: 15000,
+    const auth = { username: wpConfig.consumerKey, password: wpConfig.consumerSecret };
+    const base = wpConfig.siteUrl.replace(/\/$/, "");
+
+    const response = await axios.get<WpProduct[]>(`${base}/wp-json/wc/v3/products`, {
+      auth, params: { per_page: 100 }, timeout: 15000,
     });
 
     let updated = 0;
+    let errors = 0;
+
     for (const wpProduct of response.data) {
-      const images = wpProduct.images.map((i) => i.src);
-      const costMeta = wpProduct.meta_data.find((m) => m.key === "_alidropship_cost");
-      const cost = costMeta ? parseFloat(costMeta.value) || null : null;
-      const existing = await db.select().from(productsTable).where(eq(productsTable.woocommerceId, wpProduct.id)).limit(1);
+      try {
+        const images = wpProduct.images.map((i) => i.src);
+        const costMeta = wpProduct.meta_data.find((m) => m.key === "_alidropship_cost");
+        const cost = costMeta ? parseFloat(costMeta.value) || null : null;
+        const existing = await db.select().from(productsTable).where(eq(productsTable.woocommerceId, wpProduct.id)).limit(1);
 
-      if (existing.length > 0) {
-        await db.update(productsTable).set({
-          title: wpProduct.name, price: parseFloat(wpProduct.price) || 0,
-          stockQty: wpProduct.stock_quantity || 0, inStock: wpProduct.in_stock,
-          alidropshipCost: cost, lastSyncedAt: new Date(),
-        }).where(eq(productsTable.woocommerceId, wpProduct.id));
-      } else {
-        const [newProduct] = await db.insert(productsTable).values({
-          type: "dropship", title: wpProduct.name, price: parseFloat(wpProduct.price) || 0,
-          stockQty: wpProduct.stock_quantity || 0, inStock: wpProduct.in_stock,
-          alidropshipCost: cost, woocommerceId: wpProduct.id, lastSyncedAt: new Date(), isVisible: true,
-        }).returning();
+        let productId: number;
 
-        for (let i = 0; i < images.length; i++) {
-          await db.insert(productImagesTable).values({ productId: newProduct.id, originalUrl: images[i], sortOrder: i, isPrimary: i === 0 });
+        if (existing.length > 0) {
+          productId = existing[0].id;
+          await db.update(productsTable).set({
+            title: wpProduct.name, price: parseFloat(wpProduct.price) || 0,
+            stockQty: wpProduct.stock_quantity || 0, inStock: wpProduct.in_stock,
+            alidropshipCost: cost, lastSyncedAt: new Date(),
+          }).where(eq(productsTable.woocommerceId, wpProduct.id));
+        } else {
+          const [newProduct] = await db.insert(productsTable).values({
+            type: "dropship", title: wpProduct.name, price: parseFloat(wpProduct.price) || 0,
+            stockQty: wpProduct.stock_quantity || 0, inStock: wpProduct.in_stock,
+            alidropshipCost: cost, woocommerceId: wpProduct.id, lastSyncedAt: new Date(), isVisible: true,
+          }).returning();
+          productId = newProduct.id;
+
+          for (let i = 0; i < images.length; i++) {
+            await db.insert(productImagesTable).values({ productId: newProduct.id, originalUrl: images[i], sortOrder: i, isPrimary: i === 0 });
+          }
         }
+
+        if (wpProduct.type === "variable") {
+          try {
+            const varRes = await axios.get<WpVariation[]>(`${base}/wp-json/wc/v3/products/${wpProduct.id}/variations`, {
+              auth, params: { per_page: 100 }, timeout: 10000,
+            });
+            await db.delete(productVariantsTable).where(eq(productVariantsTable.productId, productId));
+            for (let vi = 0; vi < varRes.data.length; vi++) {
+              const v = varRes.data[vi];
+              const combinationKey = JSON.stringify(Object.fromEntries(v.attributes.map(a => [a.name, a.option])));
+              for (const attr of v.attributes) {
+                await db.insert(productVariantsTable).values({
+                  productId, name: attr.name, value: attr.option,
+                  price: parseFloat(v.price) || parseFloat(wpProduct.price) || 0,
+                  stockQty: v.stock_quantity ?? (v.in_stock ? 99 : 0),
+                  sku: v.sku || null, imageUrl: v.image?.src || null,
+                  sortOrder: vi, combinationKey,
+                });
+              }
+            }
+          } catch (vErr) {
+            logger.warn({ productId, wpId: wpProduct.id }, "Failed to sync variations");
+          }
+        }
+
+        try {
+          const reviewRes = await axios.get<WpReview[]>(`${base}/wp-json/wc/v3/products/reviews`, {
+            auth, params: { product: wpProduct.id, per_page: 100, status: "approved" }, timeout: 10000,
+          });
+          for (const rev of reviewRes.data) {
+            const exists = await db.select({ id: productReviewsTable.id })
+              .from(productReviewsTable)
+              .where(eq(productReviewsTable.sourceId, String(rev.id)))
+              .limit(1);
+            if (exists.length === 0) {
+              await db.insert(productReviewsTable).values({
+                productId, reviewerName: rev.reviewer || "Customer",
+                reviewerEmail: rev.reviewer_email || null,
+                rating: Math.min(5, Math.max(1, rev.rating)),
+                comment: rev.review?.replace(/<[^>]+>/g, "").trim() || null,
+                verifiedPurchase: rev.verified, source: "woocommerce",
+                sourceId: String(rev.id), isApproved: true,
+                createdAt: new Date(rev.date_created),
+              });
+            }
+          }
+        } catch (_rErr) {
+          logger.debug({ productId }, "No reviews or review fetch skipped");
+        }
+
+        updated++;
+      } catch (pErr) {
+        logger.error({ wpId: wpProduct.id, err: pErr }, "Failed to sync product");
+        errors++;
       }
-      updated++;
     }
 
-    await db.insert(syncLogsTable).values({ type: "products", status: "success", message: `Synced ${updated} products from WordPress`, productsUpdated: updated, errorsCount: 0 });
-    logger.info({ updated }, "WordPress sync completed");
+    await db.insert(syncLogsTable).values({ type: "products", status: errors > 0 ? "partial" : "success", message: `Synced ${updated} products (${errors} errors), with variants + reviews`, productsUpdated: updated, errorsCount: errors });
+    logger.info({ updated, errors }, "WordPress sync completed");
   } catch (err) {
     const message = err instanceof Error ? err.message : "Sync failed";
     logger.error({ err: message }, "WordPress sync failed");

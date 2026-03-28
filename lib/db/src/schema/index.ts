@@ -3,6 +3,7 @@ export * from "./admin_users";
 export * from "./categories";
 export * from "./products";
 export * from "./product_variants";
+export * from "./product_reviews";
 export * from "./product_images";
 export * from "./addresses";
 export * from "./cart";

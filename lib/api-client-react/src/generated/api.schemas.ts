@@ -246,6 +246,38 @@ export interface ProductVariant {
   /** @nullable */
   price?: number | null;
   stockQty: number;
+  /** @nullable */
+  sku?: string | null;
+  /** @nullable */
+  imageUrl?: string | null;
+  sortOrder: number;
+  /** @nullable */
+  combinationKey?: string | null;
+}
+
+export interface ReviewsSummary {
+  avgRating: number;
+  total: number;
+}
+
+export interface ProductReview {
+  id: number;
+  reviewerName: string;
+  rating: number;
+  /** @nullable */
+  comment?: string | null;
+  verifiedPurchase: boolean;
+  helpfulCount: number;
+  createdAt: string;
+}
+
+export interface ReviewsResponse {
+  summary: ReviewsSummary;
+  reviews: ProductReview[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
 }
 
 export interface ProductDetail {
@@ -268,6 +300,7 @@ export interface ProductDetail {
   /** @nullable */
   deliveryText?: string | null;
   variants: ProductVariant[];
+  reviewsSummary: ReviewsSummary;
   relatedProducts: ProductCard[];
 }
 
@@ -993,6 +1026,22 @@ export const GetProductCurrency = {
 
 export type SearchProductsAutocompleteParams = {
   q: string;
+};
+
+export type GetProductReviewsParams = {
+  page?: number;
+  limit?: number;
+};
+
+export type CreateProductReviewBody = {
+  reviewerName: string;
+  reviewerEmail?: string;
+  /**
+   * @minimum 1
+   * @maximum 5
+   */
+  rating: number;
+  comment?: string;
 };
 
 export type ListCustomerOrdersParams = {

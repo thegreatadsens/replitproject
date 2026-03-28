@@ -363,6 +363,84 @@ paths:
                 items:
                   type: string
 
+  /products/{id}/reviews:
+    get:
+      operationId: getProductReviews
+      tags: [products]
+      summary: Get reviews for a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewsResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createProductReview
+      tags: [products]
+      summary: Submit a review for a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reviewerName:
+                  type: string
+                reviewerEmail:
+                  type: string
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                comment:
+                  type: string
+              required:
+                - reviewerName
+                - rating
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductReview"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   # ─── CATEGORIES (Customer) ────────────────────────────────────────────────────
   /categories:
     get:
@@ -2194,11 +2272,81 @@ components:
           type: ["number", "null"]
         stockQty:
           type: integer
+        sku:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        combinationKey:
+          type: ["string", "null"]
       required:
         - id
         - name
         - value
         - stockQty
+        - sortOrder
+
+    ReviewsSummary:
+      type: object
+      properties:
+        avgRating:
+          type: number
+        total:
+          type: integer
+      required:
+        - avgRating
+        - total
+
+    ProductReview:
+      type: object
+      properties:
+        id:
+          type: integer
+        reviewerName:
+          type: string
+        rating:
+          type: integer
+        comment:
+          type: ["string", "null"]
+        verifiedPurchase:
+          type: boolean
+        helpfulCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - reviewerName
+        - rating
+        - verifiedPurchase
+        - helpfulCount
+        - createdAt
+
+    ReviewsResponse:
+      type: object
+      properties:
+        summary:
+          $ref: "#/components/schemas/ReviewsSummary"
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductReview"
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - summary
+        - reviews
+        - page
+        - limit
+        - total
+        - totalPages
 
     ProductDetail:
       type: object
@@ -2233,6 +2381,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductVariant"
+        reviewsSummary:
+          $ref: "#/components/schemas/ReviewsSummary"
         relatedProducts:
           type: array
           items:
@@ -2245,6 +2395,7 @@ components:
         - isFeatured
         - images
         - variants
+        - reviewsSummary
         - relatedProducts
 
     # ─── CATEGORIES ───────────────────────────────────────────────────────────

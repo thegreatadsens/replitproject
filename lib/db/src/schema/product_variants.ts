@@ -9,6 +9,10 @@ export const productVariantsTable = pgTable("product_variants", {
   value: text("value").notNull(),
   price: real("price"),
   stockQty: integer("stock_qty").notNull().default(0),
+  sku: text("sku"),
+  imageUrl: text("image_url"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  combinationKey: text("combination_key"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

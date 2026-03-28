@@ -83,10 +83,11 @@ router.get("/config/geo", async (req, res): Promise<void> => {
 
   const currency = CURRENCY_MAP[countryCode] ?? "USD";
 
-  // Exchange rates table uses USD as base (rates["USD"]=1, rates["PKR"]≈280, rates["GBP"]≈0.79, etc.)
-  // DB prices are stored in PKR. Mobile displays: displayPrice = pkrPrice * exchangeRate
-  // exchangeRate = (USD→target) / (USD→PKR) = how many target-currency units equal 1 PKR
-  //   PKR: 280/280 = 1.0     USD: 1/280 ≈ 0.00357    GBP: 0.79/280 ≈ 0.00282
+  // USD is the canonical base currency. All rates in DB are USD-based (rates["USD"]=1).
+  // DB product prices are stored in PKR for operational reasons, but are normalized to USD
+  // at query time (pkrPrice / usdToPkr = priceUsd) before converting to target display currency.
+  // exchangeRate returned here = usdToTarget / usdToPkr (PKR→target multiplier),
+  // exposed for reference only — product prices are already converted server-side.
   const usdToTarget = rates[currency] ?? 1.0;
   const usdToPkr = rates["PKR"] ?? 280.0;
   const exchangeRate = usdToPkr > 0 ? usdToTarget / usdToPkr : 1.0;

@@ -11,6 +11,10 @@ interface OpenErApiResponse {
 
 const TARGET_CURRENCIES = ["PKR", "USD", "GBP", "EUR", "AED", "CAD", "AUD"];
 
+/**
+ * Static fallback rates: 1 USD = N units of each currency (USD base).
+ * Used only when live exchange rate fetch fails.
+ */
 const STATIC_FALLBACK_USD_BASE: Record<string, number> = {
   PKR: 280.0,
   USD: 1.0,
@@ -101,6 +105,10 @@ let _cachedRates: Record<string, number> | null = null;
 let _cacheTs = 0;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
+/**
+ * Returns all USD-base exchange rates: { PKR: 280, GBP: 0.787, ... }
+ * meaning 1 USD = N units of each currency.
+ */
 export async function getRatesFromDb(): Promise<Record<string, number>> {
   try {
     const rows = await db
@@ -120,7 +128,7 @@ export async function getRatesFromDb(): Promise<Record<string, number>> {
   }
 }
 
-async function getCachedRates(): Promise<Record<string, number>> {
+export async function getCachedRates(): Promise<Record<string, number>> {
   const now = Date.now();
   if (_cachedRates && now - _cacheTs < CACHE_TTL_MS) return _cachedRates;
   _cachedRates = await getRatesFromDb();
@@ -128,16 +136,29 @@ async function getCachedRates(): Promise<Record<string, number>> {
   return _cachedRates;
 }
 
-export async function getCurrencyRate(targetCurrency: string): Promise<number> {
-  if (targetCurrency === "PKR") return 1;
+/**
+ * Returns the USD-to-target exchange rate.
+ * e.g. getUsdToTargetRate("GBP") ≈ 0.787, getUsdToTargetRate("PKR") ≈ 280
+ * USD is the canonical base currency for all price arithmetic.
+ */
+export async function getUsdToTargetRate(targetCurrency: string): Promise<number> {
+  if (targetCurrency === "USD") return 1.0;
   const rates = await getCachedRates();
-  const pkrRate = rates["PKR"] ?? 280;
-  const targetRate = rates[targetCurrency] ?? 1;
-  return targetRate / pkrRate;
+  return rates[targetCurrency] ?? 1.0;
 }
 
-export function applyPsychologicalPricing(pricePkr: number, targetCurrency: string, pkrToTargetRate: number): number {
-  const converted = pricePkr * pkrToTargetRate;
+/**
+ * Apply psychological pricing to a USD-denominated price, converting to targetCurrency.
+ * @param priceUsd - Price in USD (canonical base from DB after normalization)
+ * @param targetCurrency - ISO 4217 display currency code
+ * @param usdToTargetRate - Exchange rate: how many target units per 1 USD
+ */
+export function applyPsychologicalPricing(
+  priceUsd: number,
+  targetCurrency: string,
+  usdToTargetRate: number,
+): number {
+  const converted = priceUsd * usdToTargetRate;
 
   if (targetCurrency === "PKR") {
     if (converted >= 1000) return Math.ceil(converted / 100) * 100 - 1;
@@ -147,4 +168,31 @@ export function applyPsychologicalPricing(pricePkr: number, targetCurrency: stri
 
   if (converted < 1) return Math.round(converted * 100) / 100;
   return Math.ceil(converted + 0.01) - 0.01;
+}
+
+/**
+ * Converts a PKR price (as stored in the DB) to the target display currency,
+ * routing through USD as the canonical base: PKR → USD → target.
+ *
+ * DB prices are stored in PKR for historical/operational reasons.
+ * All external pricing math treats USD as the canonical unit at rest.
+ *
+ * @param pricePkr - Raw price from DB (PKR)
+ * @param targetCurrency - Desired display currency
+ * @param rates - USD-base rate map (pass pre-fetched for bulk conversion)
+ */
+export function convertDbPriceToDisplay(
+  pricePkr: number,
+  targetCurrency: string,
+  rates: Record<string, number>,
+): number {
+  const pkrPerUsd = rates["PKR"] ?? 280;
+  const usdToTarget = rates[targetCurrency] ?? 1.0;
+  const priceUsd = pricePkr / pkrPerUsd;
+  return applyPsychologicalPricing(priceUsd, targetCurrency, usdToTarget);
+}
+
+/** @deprecated use getUsdToTargetRate — kept for legacy callers */
+export async function getCurrencyRate(targetCurrency: string): Promise<number> {
+  return getUsdToTargetRate(targetCurrency);
 }

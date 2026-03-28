@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import * as WebBrowser from 'expo-web-browser';
+import { useTranslation } from 'react-i18next';
 import { useGetCustomerAddresses, useAddCustomerAddress, useCreateOrder, getGetCartQueryKey, customFetch } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { C, formatPrice } from '@/constants/colors';
@@ -33,6 +34,7 @@ const API_BASE = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? ''}`;
 const CALLBACK_URL = `${API_BASE}/api/payments/callback`;
 
 export default function CheckoutScreen() {
+  const { t } = useTranslation();
   const { couponCode = '', discount = '0', shipping: shippingParam = '0' } = useLocalSearchParams<{ couponCode?: string; discount?: string; shipping?: string }>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -75,7 +77,7 @@ export default function CheckoutScreen() {
 
   const handleSaveAddress = () => {
     if (!addrFullName.trim() || !addrPhone.trim() || !addrLine1.trim() || !addrCity.trim()) {
-      Alert.alert('Error', 'Please fill all required fields');
+      Alert.alert(t('common.error'), t('checkout.fullNameRequired'));
       return;
     }
     addAddress.mutate({ data: { fullName: addrFullName, phone: addrPhone, addressLine1: addrLine1, city: addrCity, country: addrCountry, isDefault: addresses?.length === 0 } }, {
@@ -102,8 +104,8 @@ export default function CheckoutScreen() {
       }, {
         onSuccess: (order) => {
           qc.invalidateQueries({ queryKey: getGetCartQueryKey() });
-          Alert.alert('Payment Successful!', `Order #${order.id} confirmed.`, [
-            { text: 'View Order', onPress: () => router.replace(`/orders/${order.id}`) },
+          Alert.alert(t('checkout.paymentSuccessful'), t('checkout.orderConfirmedMsg', { id: order.id }), [
+            { text: t('checkout.viewOrder'), onPress: () => router.replace(`/orders/${order.id}`) },
           ]);
           resolve();
         },
@@ -139,12 +141,12 @@ export default function CheckoutScreen() {
               bd.swiftCode ? `SWIFT: ${bd.swiftCode}` : '',
               bd.branch ? `Branch: ${bd.branch}` : '',
             ].filter(Boolean).join('\n');
-            Alert.alert('Bank Transfer Details', lines, [
-              { text: 'View Order', onPress: () => router.replace(`/orders/${order.id}`) },
+            Alert.alert(t('checkout.bankTransferDetails'), lines, [
+              { text: t('checkout.viewOrder'), onPress: () => router.replace(`/orders/${order.id}`) },
             ]);
           } else {
-            Alert.alert('Order Placed!', `Order #${order.id} has been placed successfully.`, [
-              { text: 'View Order', onPress: () => router.replace(`/orders/${order.id}`) },
+            Alert.alert(t('checkout.orderPlaced'), t('checkout.orderPlacedMsg', { id: order.id }), [
+              { text: t('checkout.viewOrder'), onPress: () => router.replace(`/orders/${order.id}`) },
             ]);
           }
           resolve();
@@ -255,8 +257,8 @@ export default function CheckoutScreen() {
   // ── Main handler ───────────────────────────────────────────────────────────
 
   const handlePlaceOrder = async () => {
-    if (!selectedAddressId) { Alert.alert('Error', 'Please select a delivery address'); return; }
-    if (!cart?.items?.length) { Alert.alert('Error', 'Your cart is empty'); return; }
+    if (!selectedAddressId) { Alert.alert(t('common.error'), t('checkout.selectDeliveryAddress')); return; }
+    if (!cart?.items?.length) { Alert.alert(t('common.error'), t('checkout.cartEmpty')); return; }
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     setIsProcessingPayment(true);
@@ -305,7 +307,7 @@ export default function CheckoutScreen() {
     >
       <ScrollView contentContainerStyle={{ paddingBottom: 120, padding: 16 }} showsVerticalScrollIndicator={false}>
         {/* Address selection */}
-        <Text style={styles.sectionTitle}>Delivery Address</Text>
+        <Text style={styles.sectionTitle}>{t('checkout.deliveryAddress')}</Text>
         {(addresses ?? []).map(addr => (
           <Pressable key={addr.id} onPress={() => setSelectedAddressId(addr.id)} style={[styles.addrCard, selectedAddressId === addr.id && styles.addrCardSelected]}>
             <View style={styles.addrRadio}>
@@ -321,7 +323,7 @@ export default function CheckoutScreen() {
 
         <Pressable onPress={() => setShowAddAddress(!showAddAddress)} style={styles.addAddrBtn}>
           <Feather name="plus" size={16} color={C.primary} />
-          <Text style={styles.addAddrText}>Add New Address</Text>
+          <Text style={styles.addAddrText}>{t('checkout.addNewAddress')}</Text>
         </Pressable>
 
         {showAddAddress && (
@@ -332,13 +334,13 @@ export default function CheckoutScreen() {
             <TextInput style={styles.input} placeholder="City *" placeholderTextColor={C.textMuted} value={addrCity} onChangeText={setAddrCity} />
             <TextInput style={styles.input} placeholder="Country (e.g. PK)" placeholderTextColor={C.textMuted} value={addrCountry} onChangeText={setAddrCountry} autoCapitalize="characters" maxLength={2} />
             <Pressable onPress={handleSaveAddress} style={styles.saveAddrBtn} disabled={addAddress.isPending}>
-              <Text style={styles.saveAddrText}>{addAddress.isPending ? 'Saving...' : 'Save Address'}</Text>
+              <Text style={styles.saveAddrText}>{addAddress.isPending ? t('checkout.saving') : t('checkout.saveAddress')}</Text>
             </Pressable>
           </View>
         )}
 
         {/* Payment method */}
-        <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Payment Method</Text>
+        <Text style={[styles.sectionTitle, { marginTop: 24 }]}>{t('checkout.paymentMethod')}</Text>
         {paymentMethods.map(pm => {
           const info = PAYMENT_METHODS_MAP[pm] ?? { label: pm.toUpperCase(), icon: 'credit-card' as const };
           return (
@@ -361,16 +363,16 @@ export default function CheckoutScreen() {
         })}
 
         {/* Notes */}
-        <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Order Notes (optional)</Text>
-        <TextInput style={[styles.input, { height: 80, textAlignVertical: 'top' }]} placeholder="Any special instructions..." placeholderTextColor={C.textMuted} value={notes} onChangeText={setNotes} multiline />
+        <Text style={[styles.sectionTitle, { marginTop: 24 }]}>{t('checkout.orderNotes')}</Text>
+        <TextInput style={[styles.input, { height: 80, textAlignVertical: 'top' }]} placeholder={t('checkout.notesPlaceholder')} placeholderTextColor={C.textMuted} value={notes} onChangeText={setNotes} multiline />
 
         {/* Summary */}
         <View style={styles.summaryCard}>
-          <SummaryRow label="Subtotal" value={formatPrice(subtotal, currency)} />
-          {discountAmt > 0 && <SummaryRow label="Discount" value={`-${formatPrice(discountAmt, currency)}`} valueStyle={{ color: C.success }} />}
-          <SummaryRow label="Shipping" value={shippingCost === 0 ? 'FREE' : formatPrice(shippingCost, currency)} valueStyle={shippingCost === 0 ? { color: C.success } : {}} />
+          <SummaryRow label={t('checkout.subtotal')} value={formatPrice(subtotal, currency)} />
+          {discountAmt > 0 && <SummaryRow label={t('checkout.discount')} value={`-${formatPrice(discountAmt, currency)}`} valueStyle={{ color: C.success }} />}
+          <SummaryRow label={t('checkout.shipping')} value={shippingCost === 0 ? t('checkout.free') : formatPrice(shippingCost, currency)} valueStyle={shippingCost === 0 ? { color: C.success } : {}} />
           <View style={styles.divider} />
-          <SummaryRow label="Total" value={formatPrice(total, currency)} bold />
+          <SummaryRow label={t('checkout.total')} value={formatPrice(total, currency)} bold />
         </View>
       </ScrollView>
 
@@ -380,14 +382,14 @@ export default function CheckoutScreen() {
           {isBusy ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <ActivityIndicator color={C.white} size="small" />
-              <Text style={styles.placeBtnText}>Processing...</Text>
+              <Text style={styles.placeBtnText}>{t('checkout.processing')}</Text>
             </View>
           ) : (
             <>
               <Text style={styles.placeBtnText}>
-                {selectedPayment === 'cod' ? 'Place Order' :
-                 selectedPayment === 'bank_transfer' ? 'Place Order' :
-                 `Pay with ${PAYMENT_METHODS_MAP[selectedPayment]?.label ?? selectedPayment}`}
+                {selectedPayment === 'cod' ? t('checkout.placeOrder') :
+                 selectedPayment === 'bank_transfer' ? t('checkout.placeOrder') :
+                 t('checkout.payWith', { method: PAYMENT_METHODS_MAP[selectedPayment]?.label ?? selectedPayment })}
               </Text>
               <Text style={styles.placeBtnAmount}>{formatPrice(total, currency)}</Text>
             </>

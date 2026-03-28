@@ -28,7 +28,7 @@ export default function OrdersScreen() {
   if (!isAuthenticated) {
     return (
       <View style={styles.container}>
-        <EmptyState icon="package" title="Sign in to view orders" actionLabel="Sign In" onAction={() => router.push('/auth/login')} />
+        <EmptyState icon="package" title={t('orders.signInToView')} actionLabel={t('auth.signIn')} onAction={() => router.push('/auth/login')} />
       </View>
     );
   }

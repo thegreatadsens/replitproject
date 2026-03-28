@@ -28,3 +28,6 @@ timeoutMs = 20000
 [userenv]
 
 [userenv.shared]
+JAZZCASH_MODE = "sandbox"
+EASYPAISA_MODE = "sandbox"
+PAYPAL_MODE = "sandbox"

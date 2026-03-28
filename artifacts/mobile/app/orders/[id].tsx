@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, Image, ActivityIndicator
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useGetCustomerOrder, useCancelOrder } from '@workspace/api-client-react';
+import { useTranslation } from 'react-i18next';
 import { C, formatPrice } from '@/constants/colors';
 import { useGeo } from '@/context/GeoContext';
 import type { OrderTimelineEvent } from '@workspace/api-client-react';
@@ -17,6 +18,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function OrderDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const orderId = parseInt(id ?? '0');
   const { currency } = useGeo();
@@ -25,12 +27,12 @@ export default function OrderDetailScreen() {
   const cancelOrder = useCancelOrder();
 
   const handleCancel = () => {
-    Alert.alert('Cancel Order', 'Are you sure you want to cancel this order?', [
-      { text: 'Keep Order', style: 'cancel' },
-      { text: 'Cancel Order', style: 'destructive', onPress: () => {
+    Alert.alert(t('orders.cancelOrder'), t('orders.cancelConfirm'), [
+      { text: t('orders.cancelKeep'), style: 'cancel' },
+      { text: t('orders.cancelOrder'), style: 'destructive', onPress: () => {
         cancelOrder.mutate({ id: orderId }, {
-          onSuccess: () => Alert.alert('Cancelled', 'Your order has been cancelled'),
-          onError: () => Alert.alert('Error', 'Cannot cancel this order'),
+          onSuccess: () => Alert.alert(t('orders.cancelled'), t('orders.cancelledMsg')),
+          onError: () => Alert.alert(t('common.error'), t('orders.cancelError')),
         });
       }},
     ]);
@@ -41,7 +43,7 @@ export default function OrderDetailScreen() {
   }
 
   if (!order) {
-    return <View style={styles.container}><Text style={{ color: C.textMuted, textAlign: 'center', marginTop: 60 }}>Order not found</Text></View>;
+    return <View style={styles.container}><Text style={{ color: C.textMuted, textAlign: 'center', marginTop: 60 }}>{t('orders.notFound')}</Text></View>;
   }
 
   const statusColor = STATUS_COLORS[order.status] ?? C.textMuted;
@@ -70,7 +72,7 @@ export default function OrderDetailScreen() {
       {/* Timeline */}
       {order.timeline.length > 0 && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Order Status</Text>
+          <Text style={styles.sectionTitle}>{t('orders.orderStatus')}</Text>
           <View style={styles.timeline}>
             {order.timeline.map((event, i) => (
               <TimelineItem key={i} event={event} isLast={i === order.timeline.length - 1} />
@@ -81,7 +83,7 @@ export default function OrderDetailScreen() {
 
       {/* Items */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Items</Text>
+        <Text style={styles.sectionTitle}>{t('orders.items')}</Text>
         {order.items.map(item => (
           <Pressable key={item.id} onPress={() => router.push(`/product/${item.productId}`)} style={styles.orderItem}>
             {item.imageUrl ? (
@@ -105,21 +107,21 @@ export default function OrderDetailScreen() {
 
       {/* Price summary */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Summary</Text>
+        <Text style={styles.sectionTitle}>{t('orders.summary')}</Text>
         <View style={styles.summaryCard}>
-          <SummaryRow label="Subtotal" value={formatPrice(order.subtotal, currency)} />
-          {order.discountAmount > 0 && <SummaryRow label="Discount" value={`-${formatPrice(order.discountAmount, currency)}`} valueStyle={{ color: C.success }} />}
-          <SummaryRow label="Shipping" value={order.shippingCost === 0 ? 'FREE' : formatPrice(order.shippingCost, currency)} valueStyle={order.shippingCost === 0 ? { color: C.success } : {}} />
+          <SummaryRow label={t('orders.subtotal')} value={formatPrice(order.subtotal, currency)} />
+          {order.discountAmount > 0 && <SummaryRow label={t('orders.discount')} value={`-${formatPrice(order.discountAmount, currency)}`} valueStyle={{ color: C.success }} />}
+          <SummaryRow label={t('orders.shipping')} value={order.shippingCost === 0 ? t('orders.free') : formatPrice(order.shippingCost, currency)} valueStyle={order.shippingCost === 0 ? { color: C.success } : {}} />
           <View style={styles.divider} />
-          <SummaryRow label="Total" value={formatPrice(order.total, currency)} bold />
-          <SummaryRow label="Payment" value={order.paymentMethod.toUpperCase()} />
+          <SummaryRow label={t('orders.total')} value={formatPrice(order.total, currency)} bold />
+          <SummaryRow label={t('orders.payment')} value={order.paymentMethod.toUpperCase()} />
         </View>
       </View>
 
       {/* Address */}
       {order.address && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Delivery Address</Text>
+          <Text style={styles.sectionTitle}>{t('orders.deliveryAddress')}</Text>
           <View style={styles.addressCard}>
             <Text style={styles.addressName}>{order.address.fullName}</Text>
             <Text style={styles.addressText}>{order.address.addressLine1}</Text>
@@ -132,7 +134,7 @@ export default function OrderDetailScreen() {
 
       {canCancel && (
         <Pressable onPress={handleCancel} style={styles.cancelBtn}>
-          <Text style={styles.cancelText}>Cancel Order</Text>
+          <Text style={styles.cancelText}>{t('orders.cancelOrder')}</Text>
         </Pressable>
       )}
     </ScrollView>

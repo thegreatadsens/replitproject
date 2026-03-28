@@ -40,10 +40,7 @@ export default function Notifications() {
 
   const { data: pushStatus } = useQuery<PushStatus>({
     queryKey: ['push-status'],
-    queryFn: async () => {
-      const res = await customFetch('/api/admin/notifications/status', reqOpts);
-      return (res as Response).json() as Promise<PushStatus>;
-    },
+    queryFn: () => customFetch<PushStatus>('/api/admin/notifications/status', reqOpts),
     staleTime: 60000,
   });
 

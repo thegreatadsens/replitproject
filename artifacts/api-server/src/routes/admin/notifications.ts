@@ -1,13 +1,16 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { pushNotificationsTable, usersTable } from "@workspace/db";
-import { isNotNull, sql } from "drizzle-orm";
+import { isNotNull, or, sql } from "drizzle-orm";
 import { requireAdmin } from "../../lib/auth";
-import { pushToAllUsers } from "../../lib/push-helper";
+import { pushToSegment } from "../../lib/push-helper";
+import type { PushSegment } from "../../lib/push-helper";
 import { isFcmEnabled } from "../../lib/fcm-push";
 import { logger } from "../../lib/logger";
 
 const router: IRouter = Router();
+
+const VALID_SEGMENTS = new Set<string>(["all", "cart_abandoners", "new_users", "repeat_buyers"]);
 
 router.post("/admin/notifications/send", requireAdmin, async (req, res): Promise<void> => {
   const { title, body, segment, scheduledAt } = req.body as {
@@ -17,26 +20,26 @@ router.post("/admin/notifications/send", requireAdmin, async (req, res): Promise
     res.status(400).json({ error: "title, body, segment required" });
     return;
   }
+  if (!VALID_SEGMENTS.has(segment)) {
+    res.status(400).json({ error: `segment must be one of: ${[...VALID_SEGMENTS].join(", ")}` });
+    return;
+  }
 
+  const pushSegment = segment as PushSegment;
   let sent = 0;
   let failed = 0;
   let totalTargeted = 0;
 
   if (!scheduledAt) {
-    const usersWithAnyToken = await db
-      .select({ fcmToken: usersTable.fcmToken, pushToken: usersTable.pushToken })
-      .from(usersTable)
-      .where(isNotNull(usersTable.pushToken));
-    totalTargeted = usersWithAnyToken.length;
-
-    const result = await pushToAllUsers(title, body, { segment });
+    const result = await pushToSegment(pushSegment, title, body, { segment });
     sent = result.sent;
     failed = result.failed;
+    totalTargeted = sent + failed;
   } else {
     const usersCount = await db
       .select({ id: usersTable.id })
       .from(usersTable)
-      .where(isNotNull(usersTable.pushToken));
+      .where(or(isNotNull(usersTable.pushToken), isNotNull(usersTable.fcmToken)));
     totalTargeted = usersCount.length;
     sent = totalTargeted;
   }
@@ -50,7 +53,7 @@ router.post("/admin/notifications/send", requireAdmin, async (req, res): Promise
     scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
   });
 
-  logger.info({ title, sent, failed, totalTargeted, scheduledAt }, "Admin push notification dispatched");
+  logger.info({ title, segment, sent, failed, totalTargeted, scheduledAt }, "Admin push notification dispatched");
 
   res.json({
     sent,
@@ -82,20 +85,20 @@ router.get("/admin/notifications", requireAdmin, async (_req, res): Promise<void
 });
 
 router.get("/admin/notifications/status", requireAdmin, async (_req, res): Promise<void> => {
-  const [usersWithFcm] = await db
+  const [withFcm] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(usersTable)
     .where(isNotNull(usersTable.fcmToken));
 
-  const [usersWithExpo] = await db
+  const [withExpo] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(usersTable)
     .where(isNotNull(usersTable.pushToken));
 
   res.json({
     fcmEnabled: isFcmEnabled(),
-    fcmTokenCount: usersWithFcm?.count ?? 0,
-    expoTokenCount: usersWithExpo?.count ?? 0,
+    fcmTokenCount: withFcm?.count ?? 0,
+    expoTokenCount: withExpo?.count ?? 0,
   });
 });
 

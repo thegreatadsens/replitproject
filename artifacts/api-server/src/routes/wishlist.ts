@@ -34,7 +34,16 @@ router.post("/wishlist", requireAuth, async (req, res): Promise<void> => {
   const userId = req.user!.userId;
   const { productId } = req.body;
   if (!productId) { res.status(400).json({ error: "productId required" }); return; }
-  await db.insert(wishlistTable).values({ userId, productId }).onConflictDoNothing();
+
+  const [product] = await db
+    .select({ price: productsTable.price, salePrice: productsTable.salePrice })
+    .from(productsTable)
+    .where(eq(productsTable.id, productId))
+    .limit(1);
+
+  const priceSnapshot = product ? (product.salePrice ?? product.price) : null;
+
+  await db.insert(wishlistTable).values({ userId, productId, priceSnapshot }).onConflictDoNothing();
   res.status(201).json({ success: true });
 });
 

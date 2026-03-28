@@ -102,15 +102,12 @@ interface WpOrderTracking {
 }
 
 async function pullSupplierTracking(): Promise<void> {
-  const { remoteConfigTable, statusRewritesTable } = await import("@workspace/db");
+  const { remoteConfigTable } = await import("@workspace/db");
 
   const [raw] = await db.select().from(remoteConfigTable).where(eq(remoteConfigTable.key, "wordpress")).limit(1);
   if (!raw) return;
   const wpConfig = JSON.parse(raw.value) as WpConfig;
   if (!wpConfig?.siteUrl || !wpConfig?.consumerKey) return;
-
-  const rewrites = await db.select().from(statusRewritesTable);
-  const rewriteMap = Object.fromEntries(rewrites.map(r => [r.supplierStatus.toLowerCase(), r.brandedStatus]));
 
   const shippedOrders = await db
     .select({ id: ordersTable.id, woocommerceId: ordersTable.woocommerceOrderId })
@@ -146,7 +143,6 @@ async function pullSupplierTracking(): Promise<void> {
         completed: "delivered", shipped: "shipped", cancelled: "cancelled", refunded: "cancelled",
       };
       const canonicalStatus = SUPPLIER_TO_CANONICAL[rawStatus] ?? "processing";
-      void rewriteMap;
 
       const metaTracking = wpOrder.meta_data?.find(
         (m): m is WpOrderTracking & { tracking_number: string } => Boolean((m as { tracking_number?: string }).tracking_number)

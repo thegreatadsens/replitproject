@@ -104,6 +104,7 @@ async function buildAll() {
       "fontkit",
       "brotli",
       "linebreak",
+      "stripe",
     ],
     sourcemap: "linked",
     plugins: [

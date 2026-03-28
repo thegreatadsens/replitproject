@@ -24,6 +24,7 @@ import adminSyncRouter from "./admin/sync";
 import adminShippingRouter from "./admin/shipping_admin";
 import adminPaymentsRouter from "./admin/payments";
 import adminStealthRouter from "./admin/stealth";
+import paymentsRouter from "./payments";
 
 const router: IRouter = Router();
 
@@ -52,5 +53,6 @@ router.use(adminSyncRouter);
 router.use(adminShippingRouter);
 router.use(adminPaymentsRouter);
 router.use(adminStealthRouter);
+router.use(paymentsRouter);
 
 export default router;

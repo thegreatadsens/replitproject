@@ -4,20 +4,31 @@ import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { useGetCustomerAddresses, useAddCustomerAddress, useCreateOrder, useListShippingZones, getGetCartQueryKey } from '@workspace/api-client-react';
+import * as WebBrowser from 'expo-web-browser';
+import { useGetCustomerAddresses, useAddCustomerAddress, useCreateOrder, getGetCartQueryKey, customFetch } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { C, formatPrice } from '@/constants/colors';
 import { useGeo } from '@/context/GeoContext';
 import { useCart } from '@/context/CartContext';
-import { useAuth } from '@/context/AuthContext';
 import type { Address } from '@workspace/api-client-react';
 
 const PAYMENT_METHODS_MAP: Record<string, { label: string; icon: keyof typeof Feather.glyphMap }> = {
-  jazzcash: { label: 'JazzCash', icon: 'smartphone' },
-  easypaisa: { label: 'EasyPaisa', icon: 'smartphone' },
-  stripe: { label: 'Stripe (Card)', icon: 'credit-card' },
-  cod: { label: 'Cash on Delivery', icon: 'dollar-sign' },
+  jazzcash:     { label: 'JazzCash',          icon: 'smartphone' },
+  easypaisa:    { label: 'Easypaisa',          icon: 'smartphone' },
+  stripe:       { label: 'Card (Stripe)',       icon: 'credit-card' },
+  paypal:       { label: 'PayPal',              icon: 'globe' },
+  cod:          { label: 'Cash on Delivery',    icon: 'dollar-sign' },
+  bank_transfer:{ label: 'Bank Transfer',       icon: 'briefcase' },
 };
+
+type StripeCheckoutResult = { sessionId: string; url: string };
+type PaypalCreateResult = { paypalOrderId: string; approvalUrl: string };
+type PaypalCaptureResult = { captured: boolean; transactionId: string | null };
+type JazzResult = { formUrl: string; params: Record<string, string> };
+type EasypaisaResult = { url: string; params: Record<string, string> };
+
+const API_BASE = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? ''}`;
+const CALLBACK_URL = `${API_BASE}/api/payments/callback`;
 
 export default function CheckoutScreen() {
   const { couponCode = '', discount = '0', shipping: shippingParam = '0' } = useLocalSearchParams<{ couponCode?: string; discount?: string; shipping?: string }>();
@@ -25,7 +36,7 @@ export default function CheckoutScreen() {
   const { width } = useWindowDimensions();
   const isWeb = Platform.OS === 'web';
   const isTablet = width >= 768;
-  const { currency, paymentMethods, shippingZone } = useGeo();
+  const { currency, paymentMethods, exchangeRate } = useGeo();
   const { cart } = useCart();
   const qc = useQueryClient();
 
@@ -33,6 +44,7 @@ export default function CheckoutScreen() {
   const [selectedPayment, setSelectedPayment] = useState<string>(paymentMethods[0] ?? 'cod');
   const [notes, setNotes] = useState('');
   const [showAddAddress, setShowAddAddress] = useState(false);
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
   // Address form state
   const [addrFullName, setAddrFullName] = useState('');
@@ -49,6 +61,8 @@ export default function CheckoutScreen() {
   const discountAmt = parseFloat(discount) || 0;
   const shippingCost = parseFloat(shippingParam) || 0;
   const total = subtotal - discountAmt + shippingCost;
+  // Total in the user's display currency (used for payment gateways)
+  const totalInCurrency = parseFloat((total * exchangeRate).toFixed(2));
 
   const handleSaveAddress = () => {
     if (!addrFullName.trim() || !addrPhone.trim() || !addrLine1.trim() || !addrCity.trim()) {
@@ -65,30 +79,190 @@ export default function CheckoutScreen() {
     });
   };
 
-  const handlePlaceOrder = () => {
+  // ── Helpers ────────────────────────────────────────────────────────────────
+
+  const placeOrderAfterPayment = (paymentRef: string, paymentMethod: string): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      createOrder.mutate({
+        data: {
+          addressId: selectedAddressId!,
+          paymentMethod,
+          couponCode: couponCode || null,
+          notes: `${notes ? notes + ' | ' : ''}PayRef:${paymentRef}`,
+        }
+      }, {
+        onSuccess: (order) => {
+          qc.invalidateQueries({ queryKey: getGetCartQueryKey() });
+          Alert.alert('Payment Successful!', `Order #${order.id} confirmed.`, [
+            { text: 'View Order', onPress: () => router.replace(`/orders/${order.id}`) },
+          ]);
+          resolve();
+        },
+        onError: (err: { data?: unknown }) => {
+          const d = err?.data as { error?: string } | undefined;
+          reject(new Error(d?.error ?? 'Failed to create order'));
+        },
+      });
+    });
+  };
+
+  const placeOrderDirectly = (): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      createOrder.mutate({
+        data: {
+          addressId: selectedAddressId!,
+          paymentMethod: selectedPayment,
+          couponCode: couponCode || null,
+          notes: notes || null,
+        }
+      }, {
+        onSuccess: (order) => {
+          qc.invalidateQueries({ queryKey: getGetCartQueryKey() });
+          Alert.alert('Order Placed!', `Order #${order.id} has been placed successfully.`, [
+            { text: 'View Order', onPress: () => router.replace(`/orders/${order.id}`) },
+          ]);
+          resolve();
+        },
+        onError: (err: { data?: unknown }) => {
+          const d = err?.data as { error?: string } | undefined;
+          reject(new Error(d?.error ?? 'Failed to place order'));
+        },
+      });
+    });
+  };
+
+  // ── Stripe ─────────────────────────────────────────────────────────────────
+
+  const handleStripePayment = async () => {
+    const result = await customFetch<StripeCheckoutResult>('/api/payments/stripe/checkout', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount: totalInCurrency,
+        currency,
+        successUrl: `${CALLBACK_URL}?method=stripe&status=success`,
+        cancelUrl: `${CALLBACK_URL}?status=cancelled`,
+      }),
+    });
+    if (!result?.url) throw new Error('Stripe checkout URL not received');
+
+    const browserResult = await WebBrowser.openAuthSessionAsync(result.url, CALLBACK_URL);
+    if (browserResult.type !== 'success') throw new Error('Payment cancelled');
+
+    // Verify payment then create order
+    const verify = await customFetch<{ paid: boolean; sessionId: string }>(
+      `/api/payments/stripe/verify/${result.sessionId}`
+    );
+    if (!verify?.paid) throw new Error('Stripe payment not confirmed');
+    await placeOrderAfterPayment(result.sessionId, 'stripe');
+  };
+
+  // ── PayPal ─────────────────────────────────────────────────────────────────
+
+  const handlePaypalPayment = async () => {
+    const ppResult = await customFetch<PaypalCreateResult>('/api/payments/paypal/create', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount: totalInCurrency,
+        currency,
+        returnUrl: `${CALLBACK_URL}?method=paypal&status=success`,
+        cancelUrl: `${CALLBACK_URL}?status=cancelled`,
+      }),
+    });
+    if (!ppResult?.approvalUrl) throw new Error('PayPal approval URL not received');
+
+    const browserResult = await WebBrowser.openAuthSessionAsync(ppResult.approvalUrl, CALLBACK_URL);
+    if (browserResult.type !== 'success') throw new Error('PayPal payment cancelled');
+
+    // Capture the payment
+    const capture = await customFetch<PaypalCaptureResult>('/api/payments/paypal/capture', {
+      method: 'POST',
+      body: JSON.stringify({ paypalOrderId: ppResult.paypalOrderId }),
+    });
+    if (!capture?.captured) throw new Error('PayPal capture failed');
+    await placeOrderAfterPayment(capture.transactionId ?? ppResult.paypalOrderId, 'paypal');
+  };
+
+  // ── JazzCash ───────────────────────────────────────────────────────────────
+
+  const handleJazzcashPayment = async () => {
+    const tempRef = Date.now();
+    const jzResult = await customFetch<JazzResult>('/api/payments/jazzcash', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount: total, // always PKR for JazzCash
+        orderId: tempRef,
+        returnUrl: `${CALLBACK_URL}?method=jazzcash&status=success`,
+      }),
+    });
+    if (!jzResult?.formUrl) throw new Error('JazzCash configuration error');
+
+    // Build the auto-submit form URL
+    const queryParams = new URLSearchParams({ formUrl: jzResult.formUrl, ...jzResult.params }).toString();
+    const formPageUrl = `${API_BASE}/api/payments/jazzcash/form?${queryParams}`;
+
+    const browserResult = await WebBrowser.openAuthSessionAsync(formPageUrl, CALLBACK_URL);
+    if (browserResult.type !== 'success') throw new Error('JazzCash payment cancelled');
+
+    await placeOrderAfterPayment(`JC${tempRef}`, 'jazzcash');
+  };
+
+  // ── Easypaisa ──────────────────────────────────────────────────────────────
+
+  const handleEasypaisaPayment = async () => {
+    const tempRef = Date.now();
+    const epResult = await customFetch<EasypaisaResult>('/api/payments/easypaisa', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount: total, // always PKR for Easypaisa
+        orderId: tempRef,
+        returnUrl: `${CALLBACK_URL}?method=easypaisa&status=success`,
+      }),
+    });
+    if (!epResult?.url) throw new Error('Easypaisa configuration error');
+
+    const queryParams = new URLSearchParams({ baseUrl: epResult.url, ...epResult.params }).toString();
+    const formPageUrl = `${API_BASE}/api/payments/easypaisa/form?${queryParams}`;
+
+    const browserResult = await WebBrowser.openAuthSessionAsync(formPageUrl, CALLBACK_URL);
+    if (browserResult.type !== 'success') throw new Error('Easypaisa payment cancelled');
+
+    await placeOrderAfterPayment(`EP${tempRef}`, 'easypaisa');
+  };
+
+  // ── Main handler ───────────────────────────────────────────────────────────
+
+  const handlePlaceOrder = async () => {
     if (!selectedAddressId) { Alert.alert('Error', 'Please select a delivery address'); return; }
-    if (cart?.items?.length === 0) { Alert.alert('Error', 'Your cart is empty'); return; }
+    if (!cart?.items?.length) { Alert.alert('Error', 'Your cart is empty'); return; }
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    createOrder.mutate({
-      data: {
-        addressId: selectedAddressId,
-        paymentMethod: selectedPayment,
-        couponCode: couponCode || null,
-        notes: notes || null,
+    setIsProcessingPayment(true);
+
+    try {
+      if (selectedPayment === 'cod' || selectedPayment === 'bank_transfer') {
+        await placeOrderDirectly();
+        return;
       }
-    }, {
-      onSuccess: (order) => {
-        qc.invalidateQueries({ queryKey: getGetCartQueryKey() });
-        Alert.alert('Order Placed!', `Order #${order.id} has been placed successfully.`, [
-          { text: 'View Order', onPress: () => { router.replace(`/orders/${order.id}`); } },
-        ]);
-      },
-      onError: (err: { data?: unknown }) => {
-        const d = err?.data as { error?: string } | undefined;
-        Alert.alert('Error', d?.error ?? 'Failed to place order');
-      },
-    });
+      if (selectedPayment === 'stripe') {
+        await handleStripePayment();
+      } else if (selectedPayment === 'paypal') {
+        await handlePaypalPayment();
+      } else if (selectedPayment === 'jazzcash') {
+        await handleJazzcashPayment();
+      } else if (selectedPayment === 'easypaisa') {
+        await handleEasypaisaPayment();
+      } else {
+        await placeOrderDirectly();
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Payment failed';
+      if (msg !== 'Payment cancelled' && msg !== 'PayPal payment cancelled' &&
+          msg !== 'JazzCash payment cancelled' && msg !== 'Easypaisa payment cancelled') {
+        Alert.alert('Payment Failed', msg);
+      }
+    } finally {
+      setIsProcessingPayment(false);
+    }
   };
 
   if (addrLoading) return <View style={styles.container}><ActivityIndicator color={C.primary} style={{ marginTop: 60 }} /></View>;
@@ -98,6 +272,7 @@ export default function CheckoutScreen() {
 
   const maxContentWidth = isTablet ? Math.min(width * 0.6, 600) : width;
   const horizontalPad = isTablet ? (width - maxContentWidth) / 2 : 0;
+  const isBusy = isProcessingPayment || createOrder.isPending;
 
   return (
     <KeyboardAvoidingView
@@ -111,9 +286,7 @@ export default function CheckoutScreen() {
         {(addresses ?? []).map(addr => (
           <Pressable key={addr.id} onPress={() => setSelectedAddressId(addr.id)} style={[styles.addrCard, selectedAddressId === addr.id && styles.addrCardSelected]}>
             <View style={styles.addrRadio}>
-              {selectedAddressId === addr.id ? (
-                <View style={styles.radioFilled} />
-              ) : null}
+              {selectedAddressId === addr.id ? <View style={styles.radioFilled} /> : null}
             </View>
             <View style={styles.addrInfo}>
               <Text style={styles.addrName}>{addr.fullName}</Text>
@@ -151,7 +324,15 @@ export default function CheckoutScreen() {
                 {selectedPayment === pm ? <View style={styles.radioFilled} /> : null}
               </View>
               <Feather name={info.icon} size={20} color={selectedPayment === pm ? C.primary : C.textSecondary} />
-              <Text style={[styles.paymentLabel, selectedPayment === pm && { color: C.primary }]}>{info.label}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.paymentLabel, selectedPayment === pm && { color: C.primary }]}>{info.label}</Text>
+                {pm === 'cod' && <Text style={styles.paymentSub}>Pay when your order arrives</Text>}
+                {pm === 'bank_transfer' && <Text style={styles.paymentSub}>Bank details shown after order</Text>}
+                {pm === 'stripe' && <Text style={styles.paymentSub}>Visa, Mastercard, AMEX</Text>}
+                {pm === 'paypal' && <Text style={styles.paymentSub}>Pay with your PayPal account</Text>}
+                {pm === 'jazzcash' && <Text style={styles.paymentSub}>JazzCash mobile wallet</Text>}
+                {pm === 'easypaisa' && <Text style={styles.paymentSub}>Easypaisa mobile wallet</Text>}
+              </View>
             </Pressable>
           );
         })}
@@ -162,23 +343,30 @@ export default function CheckoutScreen() {
 
         {/* Summary */}
         <View style={styles.summaryCard}>
-          <SummaryRow label="Subtotal" value={formatPrice(subtotal, currency)} />
-          {discountAmt > 0 && <SummaryRow label="Discount" value={`-${formatPrice(discountAmt, currency)}`} valueStyle={{ color: C.success }} />}
-          <SummaryRow label="Shipping" value={shippingCost === 0 ? 'FREE' : formatPrice(shippingCost, currency)} valueStyle={shippingCost === 0 ? { color: C.success } : {}} />
+          <SummaryRow label="Subtotal" value={formatPrice(subtotal * exchangeRate, currency)} />
+          {discountAmt > 0 && <SummaryRow label="Discount" value={`-${formatPrice(discountAmt * exchangeRate, currency)}`} valueStyle={{ color: C.success }} />}
+          <SummaryRow label="Shipping" value={shippingCost === 0 ? 'FREE' : formatPrice(shippingCost * exchangeRate, currency)} valueStyle={shippingCost === 0 ? { color: C.success } : {}} />
           <View style={styles.divider} />
-          <SummaryRow label="Total" value={formatPrice(total, currency)} bold />
+          <SummaryRow label="Total" value={formatPrice(total * exchangeRate, currency)} bold />
         </View>
       </ScrollView>
 
       {/* Place order button */}
       <View style={[styles.bottomBar, { paddingBottom: isWeb ? 34 : insets.bottom + 8 }]}>
-        <Pressable onPress={handlePlaceOrder} style={[styles.placeBtn, createOrder.isPending && { opacity: 0.7 }]} disabled={createOrder.isPending}>
-          {createOrder.isPending ? (
-            <ActivityIndicator color={C.white} />
+        <Pressable onPress={() => { void handlePlaceOrder(); }} style={[styles.placeBtn, isBusy && { opacity: 0.7 }]} disabled={isBusy}>
+          {isBusy ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <ActivityIndicator color={C.white} size="small" />
+              <Text style={styles.placeBtnText}>Processing...</Text>
+            </View>
           ) : (
             <>
-              <Text style={styles.placeBtnText}>Place Order</Text>
-              <Text style={styles.placeBtnAmount}>{formatPrice(total, currency)}</Text>
+              <Text style={styles.placeBtnText}>
+                {selectedPayment === 'cod' ? 'Place Order' :
+                 selectedPayment === 'bank_transfer' ? 'Place Order' :
+                 `Pay with ${PAYMENT_METHODS_MAP[selectedPayment]?.label ?? selectedPayment}`}
+              </Text>
+              <Text style={styles.placeBtnAmount}>{formatPrice(total * exchangeRate, currency)}</Text>
             </>
           )}
         </Pressable>
@@ -216,6 +404,7 @@ const styles = StyleSheet.create({
   paymentCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.bgCard, borderRadius: 12, padding: 14, marginBottom: 8, borderWidth: 1.5, borderColor: C.border },
   paymentCardSelected: { borderColor: C.primary },
   paymentLabel: { color: C.text, fontSize: 15, fontFamily: 'Inter_500Medium' },
+  paymentSub: { color: C.textMuted, fontSize: 12, fontFamily: 'Inter_400Regular', marginTop: 2 },
   summaryCard: { backgroundColor: C.bgCard, borderRadius: 14, padding: 16, gap: 8, borderWidth: 1, borderColor: C.border, marginTop: 12 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
   summaryLabel: { color: C.textSecondary, fontSize: 14, fontFamily: 'Inter_400Regular' },

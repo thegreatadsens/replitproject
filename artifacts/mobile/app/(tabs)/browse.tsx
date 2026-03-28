@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, TextInput, Pressable, ScrollView, Platform, RefreshControl, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useListProducts, useListCategories, useGetWishlist, useAddToWishlist, useRemoveFromWishlist, getGetWishlistQueryKey, ListProductsSortBy } from '@workspace/api-client-react';
 import type { ListProductsCurrency } from '@workspace/api-client-react';
@@ -25,6 +26,7 @@ const SORTS = [
 ];
 
 export default function BrowseScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isWeb = Platform.OS === 'web';
@@ -125,7 +127,7 @@ export default function BrowseScreen() {
           <Feather name="search" size={18} color={C.textMuted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search phones, cases, chargers..."
+            placeholder={t('browse.searchPlaceholder')}
             placeholderTextColor={C.textMuted}
             value={search}
             onChangeText={handleSearch}
@@ -161,7 +163,7 @@ export default function BrowseScreen() {
           {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
         </View>
       ) : displayItems.length === 0 ? (
-        <EmptyState icon="search" title="Nothing found" subtitle="Try different keywords or filters" />
+        <EmptyState icon="search" title={t('browse.noResults')} subtitle={t('browse.noResultsSubtitle')} />
       ) : (
         <FlatList
           data={displayItems}

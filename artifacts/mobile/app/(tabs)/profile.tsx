@@ -7,8 +7,10 @@ import { useGetCustomerProfile } from '@workspace/api-client-react';
 import { EmptyState } from '@/components/EmptyState';
 import { C, TAB_BAR_HEIGHT, WEB_TOP_INSET } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
+import { useTranslation } from 'react-i18next';
 
 export default function ProfileScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === 'web';
   const topPad = isWeb ? WEB_TOP_INSET : insets.top;
@@ -17,9 +19,9 @@ export default function ProfileScreen() {
   const { data: profile, isLoading } = useGetCustomerProfile({ query: { enabled: isAuthenticated } });
 
   const handleLogout = () => {
-    Alert.alert('Sign Out', 'Are you sure?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: () => logout() },
+    Alert.alert(t('auth.signOut'), t('profile.signOutConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('auth.signOut'), style: 'destructive', onPress: () => logout() },
     ]);
   };
 
@@ -27,12 +29,12 @@ export default function ProfileScreen() {
     return (
       <View style={[styles.container, { paddingTop: topPad }]}>
         <View style={styles.header}>
-          <Text style={styles.title}>Profile</Text>
+          <Text style={styles.title}>{t('profile.title')}</Text>
         </View>
-        <EmptyState icon="user" title="Sign in to continue" subtitle="Access your orders, wishlist and more" actionLabel="Sign In" onAction={() => router.push('/auth/login')} />
+        <EmptyState icon="user" title={t('profile.signInTitle')} subtitle={t('profile.signInSubtitle')} actionLabel={t('auth.signIn')} onAction={() => router.push('/auth/login')} />
         <View style={styles.bottomLinks}>
           <Pressable onPress={() => router.push('/auth/register')} style={styles.linkBtn}>
-            <Text style={styles.linkText}>Create an account</Text>
+            <Text style={styles.linkText}>{t('profile.createAccount')}</Text>
           </Pressable>
         </View>
       </View>
@@ -45,7 +47,7 @@ export default function ProfileScreen() {
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Profile</Text>
+        <Text style={styles.title}>{t('profile.title')}</Text>
         <Pressable onPress={handleLogout}>
           <Feather name="log-out" size={20} color={C.textSecondary} />
         </Pressable>
@@ -63,20 +65,20 @@ export default function ProfileScreen() {
 
         {/* Menu items */}
         <View style={styles.section}>
-          <MenuItem icon="package" label="My Orders" onPress={() => router.push('/orders')} />
-          <MenuItem icon="heart" label="Wishlist" onPress={() => router.push('/wishlist')} />
-          <MenuItem icon="map-pin" label="Saved Addresses" onPress={() => router.push('/addresses')} />
+          <MenuItem icon="package" label={t('profile.orders')} onPress={() => router.push('/orders')} />
+          <MenuItem icon="heart" label={t('profile.wishlist')} onPress={() => router.push('/wishlist')} />
+          <MenuItem icon="map-pin" label={t('profile.addresses')} onPress={() => router.push('/addresses')} />
         </View>
 
         <View style={styles.section}>
-          <MenuItem icon="help-circle" label="Help & Support" onPress={() => {}} />
-          <MenuItem icon="info" label="About MobiShop" onPress={() => {}} />
+          <MenuItem icon="help-circle" label={t('profile.helpSupport')} onPress={() => {}} />
+          <MenuItem icon="info" label={t('profile.about')} onPress={() => {}} />
         </View>
 
         <View style={[styles.section, { marginBottom: 0 }]}>
           <Pressable onPress={handleLogout} style={styles.logoutBtn}>
             <Feather name="log-out" size={18} color={C.error} />
-            <Text style={styles.logoutText}>Sign Out</Text>
+            <Text style={styles.logoutText}>{t('auth.signOut')}</Text>
           </Pressable>
         </View>
       </ScrollView>

@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import { useTranslation } from 'react-i18next';
 import { useGetCart, useUpdateCartItem, useRemoveCartItem, useClearCart, useValidateCoupon, getGetCartQueryKey } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '@/components/EmptyState';
@@ -13,6 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 import type { CartItem } from '@workspace/api-client-react';
 
 export default function CartScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === 'web';
   const topPad = isWeb ? WEB_TOP_INSET : insets.top;
@@ -35,9 +37,9 @@ export default function CartScreen() {
     return (
       <View style={[styles.container, { paddingTop: topPad }]}>
         <View style={styles.header}>
-          <Text style={styles.title}>Cart</Text>
+          <Text style={styles.title}>{t('cart.title')}</Text>
         </View>
-        <EmptyState icon="shopping-bag" title="Sign in to view cart" subtitle="Your cart items are saved when signed in" actionLabel="Sign In" onAction={() => router.push('/auth/login')} />
+        <EmptyState icon="shopping-bag" title={t('cart.signInToView')} subtitle={t('cart.signInSubtitle')} actionLabel={t('auth.signIn')} onAction={() => router.push('/auth/login')} />
       </View>
     );
   }
@@ -93,7 +95,7 @@ export default function CartScreen() {
   if (isLoading) {
     return (
       <View style={[styles.container, { paddingTop: topPad }]}>
-        <View style={styles.header}><Text style={styles.title}>Cart</Text></View>
+        <View style={styles.header}><Text style={styles.title}>{t('cart.title')}</Text></View>
         <ActivityIndicator color={C.primary} style={{ marginTop: 60 }} />
       </View>
     );
@@ -102,21 +104,21 @@ export default function CartScreen() {
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Cart</Text>
+        <Text style={styles.title}>{t('cart.title')}</Text>
         {items.length > 0 && (
           <Pressable onPress={() => {
-            Alert.alert('Clear Cart', 'Remove all items?', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Clear', style: 'destructive', onPress: () => clearCart.mutate(undefined, { onSuccess: () => qc.invalidateQueries({ queryKey: getGetCartQueryKey() }) }) },
+            Alert.alert(t('cart.clearCart'), t('cart.clearCartMsg'), [
+              { text: t('common.cancel'), style: 'cancel' },
+              { text: t('cart.clear'), style: 'destructive', onPress: () => clearCart.mutate(undefined, { onSuccess: () => qc.invalidateQueries({ queryKey: getGetCartQueryKey() }) }) },
             ]);
           }}>
-            <Text style={styles.clearBtn}>Clear</Text>
+            <Text style={styles.clearBtn}>{t('cart.clear')}</Text>
           </Pressable>
         )}
       </View>
 
       {items.length === 0 ? (
-        <EmptyState icon="shopping-bag" title="Your cart is empty" subtitle="Browse products and add items" actionLabel="Browse" onAction={() => router.push('/browse')} />
+        <EmptyState icon="shopping-bag" title={t('cart.empty')} subtitle={t('cart.emptySubtitle')} actionLabel={t('common.browse')} onAction={() => router.push('/browse')} />
       ) : (
         <FlatList
           data={items}
@@ -133,14 +135,14 @@ export default function CartScreen() {
               <View style={styles.couponRow}>
                 <TextInput
                   style={styles.couponInput}
-                  placeholder="Coupon code"
+                  placeholder={t('cart.couponPlaceholder')}
                   placeholderTextColor={C.textMuted}
                   value={couponCode}
                   onChangeText={setCouponCode}
                   autoCapitalize="characters"
                 />
                 <Pressable onPress={handleApplyCoupon} style={styles.couponBtn} disabled={validateCoupon.isPending}>
-                  <Text style={styles.couponBtnText}>{validateCoupon.isPending ? '...' : 'Apply'}</Text>
+                  <Text style={styles.couponBtnText}>{validateCoupon.isPending ? '...' : t('cart.applyCoupon')}</Text>
                 </Pressable>
               </View>
               {couponMsg !== '' && (
@@ -149,19 +151,19 @@ export default function CartScreen() {
 
               {/* Summary */}
               <View style={styles.summaryCard}>
-                <SummaryRow label="Subtotal" value={formatPrice(subtotal, currency)} />
-                {couponDiscount > 0 && <SummaryRow label="Discount" value={`-${formatPrice(couponDiscount, currency)}`} valueStyle={{ color: C.success }} />}
-                <SummaryRow label="Shipping" value={isFreeShipping ? 'FREE' : formatPrice(actualShipping, currency)} valueStyle={isFreeShipping ? { color: C.success } : {}} />
+                <SummaryRow label={t('cart.subtotal')} value={formatPrice(subtotal, currency)} />
+                {couponDiscount > 0 && <SummaryRow label={t('cart.discount')} value={`-${formatPrice(couponDiscount, currency)}`} valueStyle={{ color: C.success }} />}
+                <SummaryRow label={t('cart.shipping')} value={isFreeShipping ? t('cart.free') : formatPrice(actualShipping, currency)} valueStyle={isFreeShipping ? { color: C.success } : {}} />
                 <View style={styles.dividerThin} />
-                <SummaryRow label="Total" value={formatPrice(total, currency)} bold />
+                <SummaryRow label={t('cart.total')} value={formatPrice(total, currency)} bold />
               </View>
 
               {freeThreshold && !isFreeShipping && (
-                <Text style={styles.freeShipHint}>Add {formatPrice(freeThreshold - subtotal, currency)} more for free shipping!</Text>
+                <Text style={styles.freeShipHint}>{t('cart.freeShippingHint', { amount: formatPrice(freeThreshold - subtotal, currency) })}</Text>
               )}
 
               <Pressable onPress={handleCheckout} style={styles.checkoutBtn}>
-                <Text style={styles.checkoutText}>Proceed to Checkout</Text>
+                <Text style={styles.checkoutText}>{t('cart.proceedToCheckout')}</Text>
                 <Feather name="arrow-right" size={18} color={C.white} />
               </Pressable>
             </View>

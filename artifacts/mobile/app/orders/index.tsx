@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useListCustomerOrders } from '@workspace/api-client-react';
 import { EmptyState } from '@/components/EmptyState';
+import { useTranslation } from 'react-i18next';
 import { C, formatPrice } from '@/constants/colors';
 import { useGeo } from '@/context/GeoContext';
 import { useAuth } from '@/context/AuthContext';
@@ -19,6 +20,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function OrdersScreen() {
+  const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
   const { currency } = useGeo();
   const { data, isLoading } = useListCustomerOrders({ limit: 50 }, { query: { enabled: isAuthenticated } });
@@ -40,7 +42,7 @@ export default function OrdersScreen() {
   return (
     <View style={styles.container}>
       {orders.length === 0 ? (
-        <EmptyState icon="package" title="No orders yet" subtitle="Place your first order from the shop" actionLabel="Shop Now" onAction={() => router.push('/')} />
+        <EmptyState icon="package" title={t('orders.empty')} subtitle={t('orders.emptySubtitle')} actionLabel={t('common.browse')} onAction={() => router.push('/')} />
       ) : (
         <FlatList
           data={orders}

@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import {
   useGetRemoteConfig, useListProducts, useListCategories,
   useGetWishlist, useAddToWishlist, useRemoveFromWishlist, getGetWishlistQueryKey,
@@ -20,6 +21,7 @@ import { ms, sp } from '@/utils/scale';
 const CARD_GAP = ms(12);
 
 function SectionRow({ section }: { section: AppSection }) {
+  const { t } = useTranslation();
   const { currency } = useGeo();
   const { isAuthenticated } = useAuth();
   const qc = useQueryClient();
@@ -76,7 +78,7 @@ function SectionRow({ section }: { section: AppSection }) {
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{section.label}</Text>
         <Pressable onPress={() => router.push({ pathname: '/browse', params: { sort: sortMap[section.key] ?? '' } })}>
-          <Text style={styles.seeAll}>See All</Text>
+          <Text style={styles.seeAll}>{t('common.seeAll')}</Text>
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizScroll}>
@@ -97,6 +99,7 @@ function SectionRow({ section }: { section: AppSection }) {
 }
 
 function CategoryRow() {
+  const { t } = useTranslation();
   const { data: categories, isLoading } = useListCategories();
 
   const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
@@ -115,7 +118,7 @@ function CategoryRow() {
   return (
     <View style={styles.categorySection}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Categories</Text>
+        <Text style={styles.sectionTitle}>{t('home.categories')}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
         {visibleCats.map(cat => (
@@ -132,6 +135,7 @@ function CategoryRow() {
 }
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === 'web';
   const topPad = isWeb ? WEB_TOP_INSET : insets.top;
@@ -160,7 +164,7 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <View>
           <Text style={styles.storeName}>{config?.store?.name ?? 'MobiShop'}</Text>
-          <Text style={styles.tagline}>{config?.store?.tagline ?? 'Phones & Accessories'}</Text>
+          <Text style={styles.tagline}>{config?.store?.tagline ?? t('home.tagline')}</Text>
         </View>
         <Pressable onPress={() => router.push('/browse')} style={styles.searchBtn}>
           <Feather name="search" size={22} color={C.text} />

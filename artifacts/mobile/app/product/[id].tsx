@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Image, Dimensions, Alert, ActivityIndicator, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useGetProduct, useAddCartItem, useAddToWishlist, useRemoveFromWishlist, useGetWishlist, getGetCartQueryKey, getGetWishlistQueryKey } from '@workspace/api-client-react';
@@ -17,6 +18,7 @@ import type { ProductVariant } from '@workspace/api-client-react';
 const { width } = Dimensions.get('window');
 
 export default function ProductDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const productId = parseInt(id ?? '0');
   const insets = useSafeAreaInsets();
@@ -122,7 +124,7 @@ export default function ProductDetailScreen() {
           )}
           {!product.inStock && (
             <View style={styles.outOfStockBadge}>
-              <Text style={styles.outOfStockText}>Out of Stock</Text>
+              <Text style={styles.outOfStockText}>{t('product.outOfStock')}</Text>
             </View>
           )}
         </View>
@@ -207,7 +209,7 @@ export default function ProductDetailScreen() {
       {/* Bottom action bar */}
       <View style={[styles.bottomBar, { paddingBottom: isWeb ? 34 : insets.bottom + 8 }]}>
         <Pressable onPress={handleBuyNow} style={styles.buyNowBtn} disabled={!product.inStock}>
-          <Text style={styles.buyNowText}>Buy Now</Text>
+          <Text style={styles.buyNowText}>{t('product.buyNow')}</Text>
         </Pressable>
         <Pressable onPress={handleAddToCart} style={[styles.addCartBtn, (!product.inStock || addedToCart) && styles.addCartBtnSuccess]} disabled={!product.inStock || addToCart.isPending}>
           {addToCart.isPending ? (
@@ -215,7 +217,7 @@ export default function ProductDetailScreen() {
           ) : (
             <>
               <Feather name={addedToCart ? "check" : "shopping-bag"} size={18} color={C.white} />
-              <Text style={styles.addCartText}>{addedToCart ? 'Added!' : 'Add to Cart'}</Text>
+              <Text style={styles.addCartText}>{addedToCart ? t('product.added') : t('product.addToCart')}</Text>
             </>
           )}
         </Pressable>

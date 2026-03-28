@@ -27,7 +27,7 @@ lib/
 ### Admin Panel Pages (all implemented)
 - `/` Dashboard — Stats, revenue, orders, quick actions
 - `/products` — Dual-mode (dropship/own inventory), toggle visibility/featured  
-- `/orders` — Order management, status updates, order detail
+- `/orders` — Dual-mode order table (own/dropship/mixed type filter + WooCommerce ID column), pick & pack PDF
 - `/customers` — Customer list, block/unblock
 - `/categories` — CRUD categories with color picker
 - `/coupons` — Discount codes (percentage/fixed/free shipping)
@@ -35,13 +35,16 @@ lib/
 - `/notifications` — Push notifications with targeting segments + history
 - `/shipping` — Shipping zones with delivery times + free shipping threshold
 - `/payments` — Payment gateway toggles (Stripe, JazzCash, Easypaisa, COD, Bank Transfer)
-- `/settings` — Store info + remote config sections management
+- `/settings` — Store info + remote config sections management + Bank Transfer account details
 - `/appearance` — Remote config / app sections
 - `/sync` — Product sync from WooCommerce
+- `/profit-calculator` — Cost/margin/fee calculator with bulk pricing table
 
 ### Mobile App Screens
-- **Tabs**: Home, Browse, Cart, Wishlist, Profile
+- **Tabs**: Home, Browse, Cart, Wishlist, Profile — all i18n wired (react-i18next)
 - **Stack**: Product detail, Category, Orders list, Order detail, Checkout, Login, Register
+- **Addresses**: List screen (add/edit/delete/default), Form screen (add & edit address)
+- **i18n**: Full English translations in `utils/i18n.ts`; keys wired across all major screens
 
 ### Key Features
 - **Stealth dropshipping**: Customer routes never expose supplier data

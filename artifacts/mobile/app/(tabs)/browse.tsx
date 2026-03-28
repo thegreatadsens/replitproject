@@ -40,6 +40,7 @@ export default function BrowseScreen() {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<number | null>(params.category ? parseInt(params.category) : null);
   const [selectedSort, setSelectedSort] = useState(params.sort ?? '');
+  const [chipImgErrors, setChipImgErrors] = useState<Set<number>>(new Set());
   const [page, setPage] = useState(1);
   const [accProducts, setAccProducts] = useState<ProductCardType[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -151,14 +152,22 @@ export default function BrowseScreen() {
         <Pressable onPress={() => handleCategorySelect(null)} style={[styles.chip, selectedCategory === null && styles.chipActive]}>
           <Text style={[styles.chipText, selectedCategory === null && styles.chipTextActive]}>All</Text>
         </Pressable>
-        {(categories ?? []).filter(c => c.isVisible).map(cat => (
-          <Pressable key={cat.id} onPress={() => handleCategorySelect(cat.id)} style={[styles.chip, selectedCategory === cat.id && styles.chipActive, cat.iconUrl ? styles.chipWithIcon : {}]}>
-            {cat.iconUrl ? (
-              <Image source={{ uri: cat.iconUrl }} style={styles.chipIcon} resizeMode="cover" />
-            ) : null}
-            <Text style={[styles.chipText, selectedCategory === cat.id && styles.chipTextActive]}>{cat.name}</Text>
-          </Pressable>
-        ))}
+        {(categories ?? []).filter(c => c.isVisible).map(cat => {
+          const showChipImg = !!cat.iconUrl && !chipImgErrors.has(cat.id);
+          return (
+            <Pressable key={cat.id} onPress={() => handleCategorySelect(cat.id)} style={[styles.chip, selectedCategory === cat.id && styles.chipActive, showChipImg ? styles.chipWithIcon : {}]}>
+              {showChipImg ? (
+                <Image
+                  source={{ uri: cat.iconUrl! }}
+                  style={styles.chipIcon}
+                  resizeMode="cover"
+                  onError={() => setChipImgErrors(prev => new Set(prev).add(cat.id))}
+                />
+              ) : null}
+              <Text style={[styles.chipText, selectedCategory === cat.id && styles.chipTextActive]}>{cat.name}</Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
 
       {isLoading && displayItems.length === 0 ? (

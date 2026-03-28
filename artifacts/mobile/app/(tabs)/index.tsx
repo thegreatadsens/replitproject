@@ -101,6 +101,7 @@ function SectionRow({ section }: { section: AppSection }) {
 function CategoryRow() {
   const { t } = useTranslation();
   const { data: categories, isLoading } = useListCategories();
+  const [imgErrors, setImgErrors] = React.useState<Set<number>>(new Set());
 
   const visibleCats = (categories ?? []).filter(c => c.isVisible).slice(0, 10);
 
@@ -114,14 +115,16 @@ function CategoryRow() {
           const bg = cat.color ? cat.color + '22' : C.bgCard;
           const border = cat.color ? cat.color + '44' : C.border;
           const letter = (cat.name || '?').charAt(0).toUpperCase();
+          const showImage = !!cat.iconUrl && !imgErrors.has(cat.id);
           return (
             <Pressable key={cat.id} onPress={() => router.push(`/category/${cat.id}`)} style={styles.catItem}>
               <View style={[styles.catIcon, { backgroundColor: bg, borderColor: border }]}>
-                {cat.iconUrl ? (
+                {showImage ? (
                   <Image
-                    source={{ uri: cat.iconUrl }}
+                    source={{ uri: cat.iconUrl! }}
                     style={styles.catImage}
                     resizeMode="cover"
+                    onError={() => setImgErrors(prev => new Set(prev).add(cat.id))}
                   />
                 ) : (
                   <Text style={[styles.catInitial, { color: cat.color ?? C.primary }]}>{letter}</Text>

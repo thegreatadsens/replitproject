@@ -247,6 +247,21 @@ export const ListProductsQueryParams = zod.object({
       zod.literal(null),
     ])
     .nullish(),
+  currency: zod
+    .union([
+      zod.literal("PKR"),
+      zod.literal("USD"),
+      zod.literal("GBP"),
+      zod.literal("EUR"),
+      zod.literal("AED"),
+      zod.literal("CAD"),
+      zod.literal("AUD"),
+      zod.literal(null),
+    ])
+    .nullish()
+    .describe(
+      "Target display currency (prices returned pre-converted with psychological pricing)",
+    ),
 });
 
 export const ListProductsResponse = zod.object({
@@ -274,6 +289,24 @@ export const ListProductsResponse = zod.object({
  */
 export const GetProductParams = zod.object({
   id: zod.coerce.number(),
+});
+
+export const GetProductQueryParams = zod.object({
+  currency: zod
+    .union([
+      zod.literal("PKR"),
+      zod.literal("USD"),
+      zod.literal("GBP"),
+      zod.literal("EUR"),
+      zod.literal("AED"),
+      zod.literal("CAD"),
+      zod.literal("AUD"),
+      zod.literal(null),
+    ])
+    .nullish()
+    .describe(
+      "Target display currency (prices returned pre-converted with psychological pricing)",
+    ),
 });
 
 export const GetProductResponse = zod.object({

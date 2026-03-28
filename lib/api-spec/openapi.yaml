@@ -297,6 +297,12 @@ paths:
           schema:
             type: ["string", "null"]
             enum: [price_asc, price_desc, newest, popularity, discount, null]
+        - name: currency
+          in: query
+          description: Target display currency (prices returned pre-converted with psychological pricing)
+          schema:
+            type: ["string", "null"]
+            enum: [PKR, USD, GBP, EUR, AED, CAD, AUD, null]
       responses:
         "200":
           description: OK
@@ -316,6 +322,12 @@ paths:
           required: true
           schema:
             type: integer
+        - name: currency
+          in: query
+          description: Target display currency (prices returned pre-converted with psychological pricing)
+          schema:
+            type: ["string", "null"]
+            enum: [PKR, USD, GBP, EUR, AED, CAD, AUD, null]
       responses:
         "200":
           description: OK

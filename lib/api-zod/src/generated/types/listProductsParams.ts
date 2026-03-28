@@ -5,6 +5,7 @@
  * MobiShop E-Commerce API — Stealth Dropshipping + Own Stock
  * OpenAPI spec version: 0.1.0
  */
+import type { ListProductsCurrency } from "./listProductsCurrency";
 import type { ListProductsSection } from "./listProductsSection";
 import type { ListProductsSortBy } from "./listProductsSortBy";
 
@@ -47,4 +48,9 @@ export type ListProductsParams = {
    * @nullable
    */
   sortBy?: ListProductsSortBy;
+  /**
+   * Target display currency (prices returned pre-converted with psychological pricing)
+   * @nullable
+   */
+  currency?: ListProductsCurrency;
 };

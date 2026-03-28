@@ -23,7 +23,7 @@ function scheduleInterval(ms: number, fn: () => Promise<void>, name: string): Sc
 }
 
 async function detectAbandonedCarts(): Promise<void> {
-  const cutoff = new Date(Date.now() - 30 * 60 * 1000);
+  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const staleCarts = await db
     .select({ cartId: cartTable.id, userId: cartTable.userId, updatedAt: cartTable.updatedAt })
     .from(cartTable)
@@ -198,13 +198,13 @@ export function startScheduler(): void {
     logger.warn({ err: err instanceof Error ? err.message : err }, "Initial exchange rate fetch failed");
   });
 
-  handles.push(scheduleInterval(60 * 60 * 1000, fetchAndStoreExchangeRates, "exchange-rates"));
-  handles.push(scheduleInterval(30 * 60 * 1000, detectAbandonedCarts, "abandoned-carts"));
+  handles.push(scheduleInterval(24 * 60 * 60 * 1000, fetchAndStoreExchangeRates, "exchange-rates"));
+  handles.push(scheduleInterval(60 * 60 * 1000, detectAbandonedCarts, "abandoned-carts"));
   handles.push(scheduleInterval(30 * 60 * 1000, pullSupplierTracking, "supplier-tracking"));
   handles.push(scheduleInterval(60 * 60 * 1000, checkStockAlerts, "stock-alerts"));
   handles.push(scheduleInterval(6 * 60 * 60 * 1000, runScheduledWpSync, "wp-sync"));
 
-  logger.info("Scheduler started: exchange-rates(1h), abandoned-carts(30m), supplier-tracking(30m), stock-alerts(1h), wp-sync(6h)");
+  logger.info("Scheduler started: exchange-rates(24h), abandoned-carts(1h/24h-cutoff), supplier-tracking(30m), stock-alerts(1h), wp-sync(6h)");
 }
 
 export function stopScheduler(): void {

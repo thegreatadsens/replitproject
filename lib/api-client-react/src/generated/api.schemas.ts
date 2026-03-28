@@ -901,6 +901,11 @@ export type ListProductsParams = {
    * @nullable
    */
   sortBy?: ListProductsSortBy;
+  /**
+   * Target display currency (prices returned pre-converted with psychological pricing)
+   * @nullable
+   */
+  currency?: ListProductsCurrency;
 };
 
 export type ListProductsSection =
@@ -924,6 +929,42 @@ export const ListProductsSortBy = {
   newest: "newest",
   popularity: "popularity",
   discount: "discount",
+} as const;
+
+export type ListProductsCurrency =
+  | (typeof ListProductsCurrency)[keyof typeof ListProductsCurrency]
+  | null;
+
+export const ListProductsCurrency = {
+  PKR: "PKR",
+  USD: "USD",
+  GBP: "GBP",
+  EUR: "EUR",
+  AED: "AED",
+  CAD: "CAD",
+  AUD: "AUD",
+} as const;
+
+export type GetProductParams = {
+  /**
+   * Target display currency (prices returned pre-converted with psychological pricing)
+   * @nullable
+   */
+  currency?: GetProductCurrency;
+};
+
+export type GetProductCurrency =
+  | (typeof GetProductCurrency)[keyof typeof GetProductCurrency]
+  | null;
+
+export const GetProductCurrency = {
+  PKR: "PKR",
+  USD: "USD",
+  GBP: "GBP",
+  EUR: "EUR",
+  AED: "AED",
+  CAD: "CAD",
+  AUD: "AUD",
 } as const;
 
 export type SearchProductsAutocompleteParams = {

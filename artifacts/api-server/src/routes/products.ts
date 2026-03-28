@@ -5,7 +5,14 @@ import type { Product } from "@workspace/db";
 import { eq, and, like, gte, lte, desc, asc, sql, inArray } from "drizzle-orm";
 import type { SQL, AnyColumn } from "drizzle-orm";
 import { resolveStealthImageUrl, ALLOWED_IMAGE_HOSTS, PRIVATE_IP_RE } from "../lib/image-proxy";
-import { applyPsychologicalPricing } from "../lib/exchange-rates";
+import { applyPsychologicalPricing, getCurrencyRate } from "../lib/exchange-rates";
+
+const SUPPORTED_CURRENCIES = new Set(["PKR", "USD", "GBP", "EUR", "AED", "CAD", "AUD"]);
+
+function parseCurrency(raw: unknown): string {
+  const c = typeof raw === "string" ? raw.toUpperCase() : "PKR";
+  return SUPPORTED_CURRENCIES.has(c) ? c : "PKR";
+}
 
 const router: IRouter = Router();
 
@@ -20,6 +27,9 @@ router.get("/products", async (req, res): Promise<void> => {
   const page = parseInt(req.query.page as string || "1", 10);
   const limit = parseInt(req.query.limit as string || "20", 10);
   const offset = (page - 1) * limit;
+
+  const currency = parseCurrency(req.query.currency);
+  const rate = await getCurrencyRate(currency);
 
   const categoryId = req.query.category ? parseInt(req.query.category as string, 10) : null;
   const search = req.query.search as string | undefined;
@@ -66,8 +76,8 @@ router.get("/products", async (req, res): Promise<void> => {
 
   const items = products.map(p => {
     const img = images.find(i => i.productId === p.id && i.isPrimary) || images.find(i => i.productId === p.id);
-    const displayPrice = applyPsychologicalPricing(p.price, "PKR", 1);
-    const displaySalePrice = p.salePrice !== null ? applyPsychologicalPricing(p.salePrice, "PKR", 1) : null;
+    const displayPrice = applyPsychologicalPricing(p.price, currency, rate);
+    const displaySalePrice = p.salePrice !== null ? applyPsychologicalPricing(p.salePrice, currency, rate) : null;
     const discountPercent = displaySalePrice !== null ? Math.round(((displayPrice - displaySalePrice) / displayPrice) * 100) : null;
     return {
       id: p.id,
@@ -161,6 +171,9 @@ router.get("/products/:id", async (req, res): Promise<void> => {
   const id = parseInt(raw, 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
 
+  const currency = parseCurrency(req.query.currency);
+  const rate = await getCurrencyRate(currency);
+
   const [product] = await db.select().from(productsTable)
     .where(and(eq(productsTable.id, id), eq(productsTable.isVisible, true))).limit(1);
 
@@ -181,8 +194,8 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     ? await db.select().from(productImagesTable).where(inArray(productImagesTable.productId, relatedProducts.map(p => p.id)))
     : [];
 
-  const displayPrice = applyPsychologicalPricing(product.price, "PKR", 1);
-  const displaySalePrice = product.salePrice !== null ? applyPsychologicalPricing(product.salePrice, "PKR", 1) : null;
+  const displayPrice = applyPsychologicalPricing(product.price, currency, rate);
+  const displaySalePrice = product.salePrice !== null ? applyPsychologicalPricing(product.salePrice, currency, rate) : null;
   const discountPercent = displaySalePrice !== null
     ? Math.round(((displayPrice - displaySalePrice) / displayPrice) * 100)
     : null;
@@ -206,7 +219,7 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     deliveryText: safe.deliveryText,
     variants: variants.map(v => ({
       id: v.id, name: v.name, value: v.value,
-      price: applyPsychologicalPricing(v.price ?? 0, "PKR", 1),
+      price: applyPsychologicalPricing(v.price ?? 0, currency, rate),
       stockQty: v.stockQty,
     })),
     relatedProducts: relatedProducts
@@ -214,8 +227,8 @@ router.get("/products/:id", async (req, res): Promise<void> => {
       .slice(0, 5)
       .map(p => {
         const img = relImages.find(i => i.productId === p.id);
-        const rPrice = applyPsychologicalPricing(p.price, "PKR", 1);
-        const rSale = p.salePrice !== null ? applyPsychologicalPricing(p.salePrice, "PKR", 1) : null;
+        const rPrice = applyPsychologicalPricing(p.price, currency, rate);
+        const rSale = p.salePrice !== null ? applyPsychologicalPricing(p.salePrice, currency, rate) : null;
         return {
           id: p.id, title: p.customTitle || p.title,
           imageUrl: resolveStealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),

@@ -49,6 +49,7 @@ import type {
   CustomerProfile,
   ErrorResponse,
   GeoInfo,
+  GetProductParams,
   GetRevenueChartParams,
   GetSyncLogsParams,
   HealthStatus,
@@ -989,22 +990,38 @@ export function useListProducts<
 /**
  * @summary Get product detail (no supplier data)
  */
-export const getGetProductUrl = (id: number) => {
-  return `/api/products/${id}`;
+export const getGetProductUrl = (id: number, params?: GetProductParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/products/${id}?${stringifiedParams}`
+    : `/api/products/${id}`;
 };
 
 export const getProduct = async (
   id: number,
+  params?: GetProductParams,
   options?: RequestInit,
 ): Promise<ProductDetail> => {
-  return customFetch<ProductDetail>(getGetProductUrl(id), {
+  return customFetch<ProductDetail>(getGetProductUrl(id, params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getGetProductQueryKey = (id: number) => {
-  return [`/api/products/${id}`] as const;
+export const getGetProductQueryKey = (
+  id: number,
+  params?: GetProductParams,
+) => {
+  return [`/api/products/${id}`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetProductQueryOptions = <
@@ -1012,6 +1029,7 @@ export const getGetProductQueryOptions = <
   TError = ErrorType<ErrorResponse>,
 >(
   id: number,
+  params?: GetProductParams,
   options?: {
     query?: Partial<UseQueryOptions<
       Awaited<ReturnType<typeof getProduct>>,
@@ -1023,11 +1041,11 @@ export const getGetProductQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetProductQueryKey(id);
+  const queryKey = queryOptions?.queryKey ?? getGetProductQueryKey(id, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getProduct>>> = ({
     signal,
-  }) => getProduct(id, { signal, ...requestOptions });
+  }) => getProduct(id, params, { signal, ...requestOptions });
 
   return {
     queryKey,
@@ -1055,6 +1073,7 @@ export function useGetProduct<
   TError = ErrorType<ErrorResponse>,
 >(
   id: number,
+  params?: GetProductParams,
   options?: {
     query?: Partial<UseQueryOptions<
       Awaited<ReturnType<typeof getProduct>>,
@@ -1064,7 +1083,7 @@ export function useGetProduct<
     request?: SecondParameter<typeof customFetch>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetProductQueryOptions(id, options);
+  const queryOptions = getGetProductQueryOptions(id, params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

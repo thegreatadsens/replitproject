@@ -36,7 +36,7 @@ export default function CheckoutScreen() {
   const { width } = useWindowDimensions();
   const isWeb = Platform.OS === 'web';
   const isTablet = width >= 768;
-  const { currency, paymentMethods, exchangeRate } = useGeo();
+  const { currency, paymentMethods } = useGeo();
   const { cart } = useCart();
   const qc = useQueryClient();
 
@@ -61,8 +61,8 @@ export default function CheckoutScreen() {
   const discountAmt = parseFloat(discount) || 0;
   const shippingCost = parseFloat(shippingParam) || 0;
   const total = subtotal - discountAmt + shippingCost;
-  // Total in the user's display currency (used for payment gateways)
-  const totalInCurrency = parseFloat((total * exchangeRate).toFixed(2));
+  // Cart prices are already in the user's display currency (server-side conversion)
+  const totalInCurrency = parseFloat(total.toFixed(2));
 
   const handleSaveAddress = () => {
     if (!addrFullName.trim() || !addrPhone.trim() || !addrLine1.trim() || !addrCity.trim()) {
@@ -340,11 +340,11 @@ export default function CheckoutScreen() {
 
         {/* Summary */}
         <View style={styles.summaryCard}>
-          <SummaryRow label="Subtotal" value={formatPrice(subtotal * exchangeRate, currency)} />
-          {discountAmt > 0 && <SummaryRow label="Discount" value={`-${formatPrice(discountAmt * exchangeRate, currency)}`} valueStyle={{ color: C.success }} />}
-          <SummaryRow label="Shipping" value={shippingCost === 0 ? 'FREE' : formatPrice(shippingCost * exchangeRate, currency)} valueStyle={shippingCost === 0 ? { color: C.success } : {}} />
+          <SummaryRow label="Subtotal" value={formatPrice(subtotal, currency)} />
+          {discountAmt > 0 && <SummaryRow label="Discount" value={`-${formatPrice(discountAmt, currency)}`} valueStyle={{ color: C.success }} />}
+          <SummaryRow label="Shipping" value={shippingCost === 0 ? 'FREE' : formatPrice(shippingCost, currency)} valueStyle={shippingCost === 0 ? { color: C.success } : {}} />
           <View style={styles.divider} />
-          <SummaryRow label="Total" value={formatPrice(total * exchangeRate, currency)} bold />
+          <SummaryRow label="Total" value={formatPrice(total, currency)} bold />
         </View>
       </ScrollView>
 
@@ -363,7 +363,7 @@ export default function CheckoutScreen() {
                  selectedPayment === 'bank_transfer' ? 'Place Order' :
                  `Pay with ${PAYMENT_METHODS_MAP[selectedPayment]?.label ?? selectedPayment}`}
               </Text>
-              <Text style={styles.placeBtnAmount}>{formatPrice(total * exchangeRate, currency)}</Text>
+              <Text style={styles.placeBtnAmount}>{formatPrice(total, currency)}</Text>
             </>
           )}
         </Pressable>

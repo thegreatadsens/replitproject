@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, Platform } from 'react-native';
 import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { useListProducts, useListCategories, useGetWishlist, useAddToWishlist, useRemoveFromWishlist, getGetWishlistQueryKey } from '@workspace/api-client-react';
+import type { ListProductsCurrency } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ProductCard } from '@/components/ProductCard';
 import { SkeletonCard } from '@/components/SkeletonCard';
@@ -13,7 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const categoryId = parseInt(id ?? '0');
-  const { currency, exchangeRate } = useGeo();
+  const { currency } = useGeo();
   const { isAuthenticated } = useAuth();
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
@@ -21,7 +22,7 @@ export default function CategoryScreen() {
   const { data: categories } = useListCategories();
   const category = categories?.find(c => c.id === categoryId);
 
-  const { data, isLoading, isFetching } = useListProducts({ category: categoryId, page, limit: 20 });
+  const { data, isLoading, isFetching } = useListProducts({ category: categoryId, page, limit: 20, currency: currency as ListProductsCurrency });
   const { data: wishlistData } = useGetWishlist({ query: { enabled: isAuthenticated } });
   const wishlistIds = new Set((wishlistData ?? []).map(p => p.id));
   const addWish = useAddToWishlist();
@@ -67,7 +68,6 @@ export default function CategoryScreen() {
               <ProductCard
                 product={item}
                 currency={currency}
-                exchangeRate={exchangeRate}
                 isWishlisted={wishlistIds.has(item.id)}
                 onPress={() => router.push(`/product/${item.id}`)}
                 onWishlistToggle={() => toggleWish(item.id)}

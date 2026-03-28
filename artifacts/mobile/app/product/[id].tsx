@@ -5,6 +5,7 @@ import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useGetProduct, useAddCartItem, useAddToWishlist, useRemoveFromWishlist, useGetWishlist, getGetCartQueryKey, getGetWishlistQueryKey } from '@workspace/api-client-react';
+import type { GetProductCurrency } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ProductCard } from '@/components/ProductCard';
 import { SkeletonCard } from '@/components/SkeletonCard';
@@ -29,7 +30,7 @@ export default function ProductDetailScreen() {
   const [qty, setQty] = useState(1);
   const [addedToCart, setAddedToCart] = useState(false);
 
-  const { data: product, isLoading } = useGetProduct(productId, { query: { enabled: productId > 0 } });
+  const { data: product, isLoading } = useGetProduct(productId, { currency: currency as GetProductCurrency }, { query: { enabled: productId > 0 } });
   const { data: wishlistData } = useGetWishlist({ query: { enabled: isAuthenticated } });
   const wishlistIds = new Set((wishlistData ?? []).map(p => p.id));
   const isWishlisted = wishlistIds.has(productId);

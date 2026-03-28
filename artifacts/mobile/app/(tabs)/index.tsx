@@ -8,7 +8,7 @@ import {
   useGetRemoteConfig, useListProducts, useListCategories,
   useGetWishlist, useAddToWishlist, useRemoveFromWishlist, getGetWishlistQueryKey,
 } from '@workspace/api-client-react';
-import type { AppSection, ListProductsParams, ListProductsSection, ListProductsSortBy } from '@workspace/api-client-react';
+import type { AppSection, ListProductsParams, ListProductsSection, ListProductsSortBy, ListProductsCurrency } from '@workspace/api-client-react';
 import { BannerCarousel } from '@/components/BannerCarousel';
 import { ProductCard } from '@/components/ProductCard';
 import { SkeletonCard, SkeletonBanner } from '@/components/SkeletonCard';
@@ -19,7 +19,7 @@ import { useAuth } from '@/context/AuthContext';
 const CARD_GAP = 12;
 
 function SectionRow({ section }: { section: AppSection }) {
-  const { currency, exchangeRate } = useGeo();
+  const { currency } = useGeo();
   const { isAuthenticated } = useAuth();
   const qc = useQueryClient();
   const { data: wishlistData } = useGetWishlist({ query: { enabled: isAuthenticated } });
@@ -39,7 +39,7 @@ function SectionRow({ section }: { section: AppSection }) {
   };
 
   const queryParams = sectionMap[section.key] ?? { sortBy: 'newest' as ListProductsSortBy };
-  const { data, isLoading } = useListProducts({ limit: section.productLimit, ...queryParams });
+  const { data, isLoading } = useListProducts({ limit: section.productLimit, currency: currency as ListProductsCurrency, ...queryParams });
 
   const toggleWish = (productId: number) => {
     if (!isAuthenticated) { router.push('/auth/login'); return; }
@@ -84,7 +84,6 @@ function SectionRow({ section }: { section: AppSection }) {
             <ProductCard
               product={product}
               currency={currency}
-              exchangeRate={exchangeRate}
               isWishlisted={wishlistIds.has(product.id)}
               onPress={() => router.push(`/product/${product.id}`)}
               onWishlistToggle={() => toggleWish(product.id)}

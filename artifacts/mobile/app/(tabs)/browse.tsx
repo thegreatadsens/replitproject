@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useListProducts, useListCategories, useGetWishlist, useAddToWishlist, useRemoveFromWishlist, getGetWishlistQueryKey, ListProductsSortBy } from '@workspace/api-client-react';
+import type { ListProductsCurrency } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ProductCard } from '@/components/ProductCard';
 import { SkeletonCard } from '@/components/SkeletonCard';
@@ -28,7 +29,7 @@ export default function BrowseScreen() {
   const isWeb = Platform.OS === 'web';
   const topPad = isWeb ? WEB_TOP_INSET : insets.top;
   const numColumns = width >= 768 ? 3 : 2;
-  const { currency, exchangeRate } = useGeo();
+  const { currency } = useGeo();
   const { isAuthenticated } = useAuth();
   const qc = useQueryClient();
   const params = useLocalSearchParams<{ sort?: string; category?: string }>();
@@ -55,6 +56,7 @@ export default function BrowseScreen() {
     search: search || undefined,
     category: selectedCategory ?? undefined,
     sortBy: (selectedSort || undefined) as ListProductsSortBy | undefined,
+    currency: currency as ListProductsCurrency,
   });
 
   useEffect(() => {
@@ -180,7 +182,6 @@ export default function BrowseScreen() {
             <ProductCard
               product={item}
               currency={currency}
-              exchangeRate={exchangeRate}
               isWishlisted={wishlistIds.has(item.id)}
               onPress={() => router.push(`/product/${item.id}`)}
               onWishlistToggle={() => toggleWish(item.id)}

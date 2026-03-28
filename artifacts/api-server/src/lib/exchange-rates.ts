@@ -97,6 +97,10 @@ export async function fetchAndStoreExchangeRates(): Promise<void> {
   }
 }
 
+let _cachedRates: Record<string, number> | null = null;
+let _cacheTs = 0;
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
 export async function getRatesFromDb(): Promise<Record<string, number>> {
   try {
     const rows = await db
@@ -116,16 +120,31 @@ export async function getRatesFromDb(): Promise<Record<string, number>> {
   }
 }
 
-export function applyPsychologicalPricing(priceUsd: number, targetCurrency: string, rate: number): number {
-  const converted = priceUsd * rate;
+async function getCachedRates(): Promise<Record<string, number>> {
+  const now = Date.now();
+  if (_cachedRates && now - _cacheTs < CACHE_TTL_MS) return _cachedRates;
+  _cachedRates = await getRatesFromDb();
+  _cacheTs = now;
+  return _cachedRates;
+}
+
+export async function getCurrencyRate(targetCurrency: string): Promise<number> {
+  if (targetCurrency === "PKR") return 1;
+  const rates = await getCachedRates();
+  const pkrRate = rates["PKR"] ?? 280;
+  const targetRate = rates[targetCurrency] ?? 1;
+  return targetRate / pkrRate;
+}
+
+export function applyPsychologicalPricing(pricePkr: number, targetCurrency: string, pkrToTargetRate: number): number {
+  const converted = pricePkr * pkrToTargetRate;
 
   if (targetCurrency === "PKR") {
-    if (converted >= 1000) return Math.floor(converted / 100) * 100 - 1;
-    if (converted >= 100) return Math.floor(converted / 10) * 10 - 1;
+    if (converted >= 1000) return Math.ceil(converted / 100) * 100 - 1;
+    if (converted >= 100) return Math.ceil(converted / 10) * 10 - 1;
     return Math.round(converted);
   }
 
-  if (converted >= 100) return Math.floor(converted) - 0.01;
-  if (converted >= 10) return Math.floor(converted * 10) / 10 - 0.01;
-  return Math.round(converted * 100) / 100;
+  if (converted < 1) return Math.round(converted * 100) / 100;
+  return Math.ceil(converted + 0.01) - 0.01;
 }

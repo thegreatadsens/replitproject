@@ -9,5 +9,12 @@
 export interface NotificationResult {
   sent: number;
   failed: number;
+  fcmSent: number;
+  fcmFailed: number;
+  expoSent: number;
+  expoFailed: number;
+  channel: string;
+  isTopicBroadcast: boolean;
+  totalTargeted: number;
   message: string;
 }

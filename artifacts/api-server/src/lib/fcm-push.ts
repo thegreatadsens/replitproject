@@ -4,7 +4,7 @@ import type { Messaging } from "firebase-admin/messaging";
 let messagingInstance: Messaging | null = null;
 let initAttempted = false;
 
-const ALL_CUSTOMERS_TOPIC = "all_customers";
+const ALL_CUSTOMERS_TOPIC = "all_users";
 
 async function getMessaging(): Promise<Messaging | null> {
   if (messagingInstance) return messagingInstance;

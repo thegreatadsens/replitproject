@@ -1349,6 +1349,21 @@ paths:
                 items:
                   $ref: "#/components/schemas/PushNotification"
 
+  /admin/notifications/status:
+    get:
+      operationId: adminNotificationsStatus
+      tags: [admin-notifications]
+      summary: Get push notification channel status
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationsStatus"
+
   # ─── ADMIN SYNC ───────────────────────────────────────────────────────────────
   /admin/sync/status:
     get:
@@ -2986,6 +3001,20 @@ components:
         - body
         - segment
 
+    NotificationsStatus:
+      type: object
+      properties:
+        fcmEnabled:
+          type: boolean
+        fcmTokenCount:
+          type: integer
+        expoTokenCount:
+          type: integer
+      required:
+        - fcmEnabled
+        - fcmTokenCount
+        - expoTokenCount
+
     NotificationResult:
       type: object
       properties:
@@ -2993,11 +3022,32 @@ components:
           type: integer
         failed:
           type: integer
+        fcmSent:
+          type: integer
+        fcmFailed:
+          type: integer
+        expoSent:
+          type: integer
+        expoFailed:
+          type: integer
+        channel:
+          type: string
+        isTopicBroadcast:
+          type: boolean
+        totalTargeted:
+          type: integer
         message:
           type: string
       required:
         - sent
         - failed
+        - fcmSent
+        - fcmFailed
+        - expoSent
+        - expoFailed
+        - channel
+        - isTopicBroadcast
+        - totalTargeted
         - message
 
     PushNotification:
@@ -3015,6 +3065,19 @@ components:
           type: integer
         failedCount:
           type: integer
+        fcmSent:
+          type: integer
+        fcmFailed:
+          type: integer
+        expoSent:
+          type: integer
+        expoFailed:
+          type: integer
+        channel:
+          type: string
+        scheduledAt:
+          type: string
+          nullable: true
         createdAt:
           type: string
       required:
@@ -3024,6 +3087,11 @@ components:
         - segment
         - sentCount
         - failedCount
+        - fcmSent
+        - fcmFailed
+        - expoSent
+        - expoFailed
+        - channel
         - createdAt
 
     # ─── SYNC ─────────────────────────────────────────────────────────────────

@@ -34,16 +34,18 @@ router.post("/admin/notifications/send", requireAdmin, async (req, res): Promise
   let expoFailed = 0;
   let channel: string = "mixed";
   let totalTargeted = 0;
+  let isTopicBroadcast = false;
 
   if (!scheduledAt) {
-    const result = await pushToSegment(pushSegment, title, body, { segment });
-    sent = result.sent;
-    failed = result.failed;
-    fcmSent = result.fcmSent;
-    fcmFailed = result.fcmFailed;
-    expoSent = result.expoSent;
-    expoFailed = result.expoFailed;
-    channel = result.channel;
+    const pushResult = await pushToSegment(pushSegment, title, body, { segment });
+    sent = pushResult.sent;
+    failed = pushResult.failed;
+    fcmSent = pushResult.fcmSent;
+    fcmFailed = pushResult.fcmFailed;
+    expoSent = pushResult.expoSent;
+    expoFailed = pushResult.expoFailed;
+    channel = pushResult.channel;
+    isTopicBroadcast = pushResult.channel === "topic";
     totalTargeted = sent + failed;
   } else {
     const usersCount = await db
@@ -68,7 +70,7 @@ router.post("/admin/notifications/send", requireAdmin, async (req, res): Promise
     scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
   });
 
-  logger.info({ title, segment, sent, failed, fcmSent, expoSent, channel, scheduledAt }, "Admin push notification dispatched");
+  logger.info({ title, segment, sent, failed, fcmSent, expoSent, channel, isTopicBroadcast, scheduledAt }, "Admin push notification dispatched");
 
   res.json({
     sent,
@@ -78,10 +80,13 @@ router.post("/admin/notifications/send", requireAdmin, async (req, res): Promise
     expoSent,
     expoFailed,
     channel,
+    isTopicBroadcast,
     totalTargeted,
     message: scheduledAt
       ? `Notification scheduled for ${totalTargeted} users`
-      : `Notification sent to ${sent} users${failed > 0 ? ` (${failed} failed)` : ""}`,
+      : isTopicBroadcast
+        ? `Topic broadcast dispatched via FCM /topics/all_users${expoSent > 0 ? ` + ${expoSent} Expo fallback` : ""}`
+        : `Notification sent to ${sent} users${failed > 0 ? ` (${failed} failed)` : ""}`,
   });
 });
 

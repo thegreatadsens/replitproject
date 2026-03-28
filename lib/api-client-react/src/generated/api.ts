@@ -60,6 +60,7 @@ import type {
   LoginRequest,
   MarginRuleRequest,
   NotificationResult,
+  NotificationsStatus,
   OrderListResponse,
   PaymentGatewayConfig,
   PaymentGatewayStatus,
@@ -5150,6 +5151,82 @@ export function useAdminListNotifications<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getAdminListNotificationsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get push notification channel status
+ */
+export const getAdminNotificationsStatusUrl = () => {
+  return `/api/admin/notifications/status`;
+};
+
+export const adminNotificationsStatus = async (
+  options?: RequestInit,
+): Promise<NotificationsStatus> => {
+  return customFetch<NotificationsStatus>(getAdminNotificationsStatusUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminNotificationsStatusQueryKey = () => {
+  return [`/api/admin/notifications/status`] as const;
+};
+
+export const getAdminNotificationsStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminNotificationsStatus>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<UseQueryOptions<
+    Awaited<ReturnType<typeof adminNotificationsStatus>>,
+    TError,
+    TData
+  > >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getAdminNotificationsStatusQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof adminNotificationsStatus>>
+  > = ({ signal }) => adminNotificationsStatus({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminNotificationsStatus>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AdminNotificationsStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminNotificationsStatus>>
+>;
+export type AdminNotificationsStatusQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get push notification channel status
+ */
+
+export function useAdminNotificationsStatus<
+  TData = Awaited<ReturnType<typeof adminNotificationsStatus>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<UseQueryOptions<
+    Awaited<ReturnType<typeof adminNotificationsStatus>>,
+    TError,
+    TData
+  > >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAdminNotificationsStatusQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

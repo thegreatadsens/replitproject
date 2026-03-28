@@ -13,5 +13,11 @@ export interface PushNotification {
   segment: string;
   sentCount: number;
   failedCount: number;
+  fcmSent: number;
+  fcmFailed: number;
+  expoSent: number;
+  expoFailed: number;
+  channel: string;
+  scheduledAt?: string | null;
   createdAt: string;
 }

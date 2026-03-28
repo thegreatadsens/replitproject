@@ -1643,6 +1643,13 @@ export const AdminSendNotificationBody = zod.object({
 export const AdminSendNotificationResponse = zod.object({
   sent: zod.number(),
   failed: zod.number(),
+  fcmSent: zod.number(),
+  fcmFailed: zod.number(),
+  expoSent: zod.number(),
+  expoFailed: zod.number(),
+  channel: zod.string(),
+  isTopicBroadcast: zod.boolean(),
+  totalTargeted: zod.number(),
   message: zod.string(),
 });
 
@@ -1656,11 +1663,26 @@ export const AdminListNotificationsResponseItem = zod.object({
   segment: zod.string(),
   sentCount: zod.number(),
   failedCount: zod.number(),
+  fcmSent: zod.number(),
+  fcmFailed: zod.number(),
+  expoSent: zod.number(),
+  expoFailed: zod.number(),
+  channel: zod.string(),
+  scheduledAt: zod.string().nullish(),
   createdAt: zod.string(),
 });
 export const AdminListNotificationsResponse = zod.array(
   AdminListNotificationsResponseItem,
 );
+
+/**
+ * @summary Get push notification channel status
+ */
+export const AdminNotificationsStatusResponse = zod.object({
+  fcmEnabled: zod.boolean(),
+  fcmTokenCount: zod.number(),
+  expoTokenCount: zod.number(),
+});
 
 /**
  * @summary Get WordPress sync status

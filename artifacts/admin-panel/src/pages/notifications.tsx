@@ -1,17 +1,17 @@
 import { useState } from "react";
-import { useAdminSendNotification, useAdminListNotifications, getAdminListNotificationsQueryKey, customFetch } from "@workspace/api-client-react";
-import type { SendNotificationRequestSegment, NotificationResult } from "@workspace/api-client-react";
+import { useAdminSendNotification, useAdminListNotifications, useAdminNotificationsStatus, getAdminListNotificationsQueryKey } from "@workspace/api-client-react";
+import type { SendNotificationRequestSegment, NotificationResult, PushNotification } from "@workspace/api-client-react";
 import { getAuthRequestOptions } from "@/lib/utils";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Bell, Send, Users, ShoppingBag, AlertCircle, RefreshCcw, Clock, Flame, Smartphone } from "lucide-react";
-import { useQueryClient, useQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
-type Notif = { id: number; title: string; body: string; segment: string; sentCount: number; failedCount: number; fcmSent: number; fcmFailed: number; expoSent: number; expoFailed: number; channel: string; createdAt: string };
+type Notif = PushNotification;
 
 const SEGMENTS: { value: SendNotificationRequestSegment; label: string; icon: React.ComponentType<{ className?: string }>; desc: string }[] = [
-  { value: 'all', label: 'All Users', icon: Users, desc: 'Send to all registered users' },
+  { value: 'all', label: 'All Users', icon: Users, desc: 'Send to all registered users via FCM topic + Expo fallback' },
   { value: 'cart_abandoners', label: 'Cart Abandoners', icon: ShoppingBag, desc: 'Users with items in cart but no order' },
   { value: 'new_users', label: 'New Users', icon: AlertCircle, desc: 'Users who registered recently' },
   { value: 'repeat_buyers', label: 'Repeat Buyers', icon: RefreshCcw, desc: 'Users who placed multiple orders' },
@@ -24,12 +24,6 @@ const TEMPLATES = [
   { title: '🛒 Abandoned Cart', body: 'You left items in your cart! Complete your purchase before they sell out.' },
 ];
 
-interface PushStatus {
-  fcmEnabled: boolean;
-  fcmTokenCount: number;
-  expoTokenCount: number;
-}
-
 export default function Notifications() {
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -37,12 +31,7 @@ export default function Notifications() {
 
   const { data, isLoading } = useAdminListNotifications({ request: reqOpts });
   const sendNotif = useAdminSendNotification({ request: reqOpts, mutation: { onSuccess: () => qc.invalidateQueries({ queryKey: getAdminListNotificationsQueryKey() }) } });
-
-  const { data: pushStatus } = useQuery<PushStatus>({
-    queryKey: ['push-status'],
-    queryFn: () => customFetch<PushStatus>('/api/admin/notifications/status', reqOpts),
-    staleTime: 60000,
-  });
+  const { data: pushStatus } = useAdminNotificationsStatus({ request: reqOpts, query: { staleTime: 60000 } });
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');

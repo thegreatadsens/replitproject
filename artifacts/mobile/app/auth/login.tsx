@@ -25,8 +25,9 @@ export default function LoginScreen() {
       await login({ email: email.trim(), password });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
-    } catch (err: any) {
-      Alert.alert('Sign In Failed', err?.data?.error ?? err?.message ?? 'Invalid credentials');
+    } catch (err: unknown) {
+      const e = err as { data?: { error?: string }; message?: string };
+      Alert.alert('Sign In Failed', e?.data?.error ?? e?.message ?? 'Invalid credentials');
     } finally {
       setLoading(false);
     }

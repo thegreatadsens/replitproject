@@ -1,13 +1,23 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { productsTable, productImagesTable, productVariantsTable, categoriesTable } from "@workspace/db";
-import { eq, and, like, gte, lte, desc, asc, sql, or, inArray } from "drizzle-orm";
+import { productsTable, productImagesTable, productVariantsTable } from "@workspace/db";
+import type { Product } from "@workspace/db";
+import { eq, and, like, gte, lte, desc, asc, sql, inArray } from "drizzle-orm";
+import type { SQL, AnyColumn } from "drizzle-orm";
 
 const router: IRouter = Router();
 
-function sanitizeProduct(p: any): any {
+type SafeProduct = Omit<Product, "aliproviderId" | "supplierLink" | "alidropshipCost" | "woocommerceId">;
+
+function sanitizeProduct(p: Product): SafeProduct {
   const { aliproviderId: _a, supplierLink: _s, alidropshipCost: _c, woocommerceId: _w, ...safe } = p;
   return safe;
+}
+
+function stealthImageUrl(cloudinaryUrl: string | null, originalUrl: string | null): string | null {
+  if (cloudinaryUrl) return cloudinaryUrl;
+  if (originalUrl) return `/api/image?url=${encodeURIComponent(originalUrl)}`;
+  return null;
 }
 
 router.get("/products", async (req, res): Promise<void> => {
@@ -38,11 +48,12 @@ router.get("/products", async (req, res): Promise<void> => {
   if (section === "featured") conditions.push(eq(productsTable.isFeatured, true));
   if (onSale) conditions.push(sql`${productsTable.salePrice} IS NOT NULL`);
 
-  let orderBy: any = desc(productsTable.createdAt);
+  let orderBy: AnyColumn | SQL = desc(productsTable.createdAt);
   if (sortBy === "price_asc") orderBy = asc(productsTable.price);
   else if (sortBy === "price_desc") orderBy = desc(productsTable.price);
   else if (sortBy === "newest") orderBy = desc(productsTable.createdAt);
   else if (sortBy === "popularity") orderBy = desc(productsTable.isBestSeller);
+  else if (sortBy === "discount") orderBy = sql`(${productsTable.price} - COALESCE(${productsTable.salePrice}, ${productsTable.price})) DESC`;
 
   const whereClause = and(...conditions);
 
@@ -63,7 +74,7 @@ router.get("/products", async (req, res): Promise<void> => {
     return {
       id: p.id,
       title: p.customTitle || p.title,
-      imageUrl: img?.cloudinaryUrl || img?.originalUrl || null,
+      imageUrl: stealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
       price: p.price,
       salePrice: p.salePrice,
       discountPercent,
@@ -84,6 +95,26 @@ router.get("/products/search/autocomplete", async (req, res): Promise<void> => {
     .where(and(eq(productsTable.isVisible, true), like(productsTable.title, `%${q}%`)))
     .limit(8);
   res.json(results.map(r => r.customTitle || r.title));
+});
+
+router.get("/image", async (req, res): Promise<void> => {
+  const url = req.query.url as string;
+  if (!url) { res.status(400).json({ error: "Missing url parameter" }); return; }
+  try {
+    const decoded = decodeURIComponent(url);
+    if (!/^https?:\/\//i.test(decoded)) { res.status(400).json({ error: "Invalid url" }); return; }
+    const upstream = await fetch(decoded, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; MobiShop/1.0)" },
+      signal: AbortSignal.timeout(10000),
+    });
+    const contentType = upstream.headers.get("content-type") || "image/jpeg";
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    const buffer = Buffer.from(await upstream.arrayBuffer());
+    res.send(buffer);
+  } catch {
+    res.status(502).json({ error: "Failed to fetch image" });
+  }
 });
 
 router.get("/products/:id", async (req, res): Promise<void> => {
@@ -115,19 +146,21 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     ? Math.round(((product.price - product.salePrice) / product.price) * 100)
     : null;
 
+  const safe = sanitizeProduct(product);
+
   res.json({
-    id: product.id,
-    title: product.customTitle || product.title,
-    description: product.description,
-    images: images.map(i => i.cloudinaryUrl || i.originalUrl),
-    price: product.price,
-    salePrice: product.salePrice,
+    id: safe.id,
+    title: safe.customTitle || safe.title,
+    description: safe.description,
+    images: images.map(i => stealthImageUrl(i.cloudinaryUrl ?? null, i.originalUrl ?? null)).filter(Boolean),
+    price: safe.price,
+    salePrice: safe.salePrice,
     discountPercent,
-    inStock: product.inStock,
-    stockQty: product.stockQty,
-    categoryId: product.categoryId,
-    isFeatured: product.isFeatured,
-    deliveryText: product.deliveryText,
+    inStock: safe.inStock,
+    stockQty: safe.stockQty,
+    categoryId: safe.categoryId,
+    isFeatured: safe.isFeatured,
+    deliveryText: safe.deliveryText,
     variants: variants.map(v => ({ id: v.id, name: v.name, value: v.value, price: v.price, stockQty: v.stockQty })),
     relatedProducts: relatedProducts
       .filter(p => p.id !== id)
@@ -136,7 +169,7 @@ router.get("/products/:id", async (req, res): Promise<void> => {
         const img = relImages.find(i => i.productId === p.id);
         return {
           id: p.id, title: p.customTitle || p.title,
-          imageUrl: img?.cloudinaryUrl || img?.originalUrl || null,
+          imageUrl: stealthImageUrl(img?.cloudinaryUrl ?? null, img?.originalUrl ?? null),
           price: p.price, salePrice: p.salePrice,
           discountPercent: p.salePrice ? Math.round(((p.price - p.salePrice) / p.price) * 100) : null,
           inStock: p.inStock, categoryId: p.categoryId, isFeatured: p.isFeatured,

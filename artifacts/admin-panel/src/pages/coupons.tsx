@@ -39,7 +39,7 @@ export default function Coupons() {
   };
 
   const toggleActive = (c: Coupon) => {
-    updateCoupon.mutate({ id: c.id, data: { code: c.code, type: c.type as any, value: c.value, minOrderAmount: c.minOrderAmount ?? undefined, maxUsage: c.maxUsage ?? undefined, expiresAt: c.expiresAt ?? undefined, isActive: !c.isActive } }, { onSuccess: () => qc.invalidateQueries({ queryKey }) });
+    updateCoupon.mutate({ id: c.id, data: { code: c.code, type: c.type as CouponRequestType, value: c.value, minOrderAmount: c.minOrderAmount ?? undefined, maxUsage: c.maxUsage ?? undefined, expiresAt: c.expiresAt ?? undefined, isActive: !c.isActive } }, { onSuccess: () => qc.invalidateQueries({ queryKey }) });
   };
 
   const copyCode = (code: string) => {

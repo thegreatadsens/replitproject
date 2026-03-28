@@ -2,18 +2,26 @@ import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { remoteConfigTable, bannersTable, appSectionsTable, shippingZonesTable, paymentGatewaysTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { getRatesFromDb } from "../lib/exchange-rates";
 
 const router: IRouter = Router();
 
+const CURRENCY_MAP: Record<string, string> = {
+  PK: "PKR", GB: "GBP", DE: "EUR", FR: "EUR", IT: "EUR", ES: "EUR",
+  NL: "EUR", BE: "EUR", AT: "EUR", PT: "EUR", FI: "EUR", IE: "EUR",
+  AE: "AED", SA: "AED", CA: "CAD", AU: "AUD",
+};
+
 async function detectCountryFromIp(ip: string): Promise<string> {
-  const isLocal = !ip || ip === "127.0.0.1" || ip === "::1" || ip.startsWith("192.168.") || ip.startsWith("10.") || ip.startsWith("::ffff:127.");
+  const isLocal = !ip || ip === "127.0.0.1" || ip === "::1"
+    || ip.startsWith("192.168.") || ip.startsWith("10.")
+    || ip.startsWith("::ffff:127.");
   if (isLocal) return "PK";
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2000);
-    const response = await fetch(`http://ip-api.com/json/${ip}?fields=countryCode`, { signal: controller.signal });
-    clearTimeout(timer);
-    const json = await response.json() as { countryCode?: string };
+    const response = await fetch(`http://ip-api.com/json/${ip}?fields=countryCode`, {
+      signal: AbortSignal.timeout(2000),
+    });
+    const json = (await response.json()) as { countryCode?: string };
     return json.countryCode ?? "PK";
   } catch {
     return "PK";
@@ -56,11 +64,15 @@ router.get("/config", async (_req, res): Promise<void> => {
 });
 
 router.get("/config/geo", async (req, res): Promise<void> => {
-  const ip = (req.headers["x-forwarded-for"] as string || req.socket.remoteAddress || "").split(",")[0].trim();
+  const ip = (req.headers["x-forwarded-for"] as string || req.socket.remoteAddress || "")
+    .split(",")[0].trim();
   const countryCode = await detectCountryFromIp(ip);
 
-  const zones = await db.select().from(shippingZonesTable);
-  const gateways = await db.select().from(paymentGatewaysTable).where(eq(paymentGatewaysTable.isEnabled, true));
+  const [zones, gateways, rates] = await Promise.all([
+    db.select().from(shippingZonesTable),
+    db.select().from(paymentGatewaysTable).where(eq(paymentGatewaysTable.isEnabled, true)),
+    getRatesFromDb(),
+  ]);
 
   const zone = zones.find(z => z.countries.includes(countryCode)) ||
     zones.find(z => z.countries.length === 0);
@@ -69,19 +81,8 @@ router.get("/config/geo", async (req, res): Promise<void> => {
     .filter(g => g.countries.length === 0 || g.countries.includes(countryCode))
     .map(g => g.gatewayId);
 
-  const currency = countryCode === "PK" ? "PKR"
-    : countryCode === "GB" ? "GBP"
-    : countryCode === "EU" || ["DE","FR","IT","ES","NL","BE","AT","PT","FI","IE"].includes(countryCode) ? "EUR"
-    : countryCode === "AE" || countryCode === "SA" ? "AED"
-    : countryCode === "CA" ? "CAD"
-    : countryCode === "AU" ? "AUD"
-    : "USD";
-
-  const PKR_RATES: Record<string, number> = {
-    PKR: 1, USD: 0.00357, GBP: 0.00281, EUR: 0.00330,
-    AED: 0.01316, CAD: 0.00485, AUD: 0.00546, SAR: 0.01351,
-  };
-  const exchangeRate = PKR_RATES[currency] ?? 0.00357;
+  const currency = CURRENCY_MAP[countryCode] ?? "USD";
+  const exchangeRate = rates[currency] ?? rates["USD"] ?? 0.00357;
 
   res.json({
     countryCode,

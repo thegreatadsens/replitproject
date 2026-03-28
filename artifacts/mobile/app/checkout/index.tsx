@@ -82,7 +82,10 @@ export default function CheckoutScreen() {
           { text: 'View Order', onPress: () => { router.replace(`/orders/${order.id}`); } },
         ]);
       },
-      onError: (err: any) => Alert.alert('Error', err?.data?.error ?? 'Failed to place order'),
+      onError: (err: { data?: unknown }) => {
+        const d = err?.data as { error?: string } | undefined;
+        Alert.alert('Error', d?.error ?? 'Failed to place order');
+      },
     });
   };
 

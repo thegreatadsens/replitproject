@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
-import { syncLogsTable, remoteConfigTable, productsTable } from "@workspace/db";
+import { syncLogsTable, remoteConfigTable, productsTable, productImagesTable } from "@workspace/db";
 import { eq, desc, sql } from "drizzle-orm";
 import { requireAdmin } from "../../lib/auth";
 import { logger } from "../../lib/logger";
@@ -9,12 +9,38 @@ const router: IRouter = Router();
 
 let isSyncing = false;
 
-async function getWordpressConfig() {
-  const [raw] = await db.select().from(remoteConfigTable).where(eq(remoteConfigTable.key, "wordpress")).limit(1);
-  return raw ? JSON.parse(raw.value) : null;
+interface WpImage {
+  src: string;
 }
 
-async function runSync(req: any) {
+interface WpMetaData {
+  key: string;
+  value: string;
+}
+
+interface WpProduct {
+  id: number;
+  name: string;
+  price: string;
+  stock_quantity: number | null;
+  in_stock: boolean;
+  images: WpImage[];
+  meta_data: WpMetaData[];
+}
+
+interface WpSyncConfig {
+  siteUrl: string;
+  consumerKey: string;
+  consumerSecret: string;
+  syncIntervalHours: number;
+}
+
+async function getWordpressConfig(): Promise<WpSyncConfig | null> {
+  const [raw] = await db.select().from(remoteConfigTable).where(eq(remoteConfigTable.key, "wordpress")).limit(1);
+  return raw ? (JSON.parse(raw.value) as WpSyncConfig) : null;
+}
+
+export async function runSync(): Promise<void> {
   if (isSyncing) return;
   isSyncing = true;
   try {
@@ -26,7 +52,7 @@ async function runSync(req: any) {
     }
 
     const axios = (await import("axios")).default;
-    const response = await axios.get(`${wpConfig.siteUrl}/wp-json/wc/v3/products`, {
+    const response = await axios.get<WpProduct[]>(`${wpConfig.siteUrl}/wp-json/wc/v3/products`, {
       auth: { username: wpConfig.consumerKey, password: wpConfig.consumerSecret },
       params: { per_page: 100 },
       timeout: 15000,
@@ -34,8 +60,9 @@ async function runSync(req: any) {
 
     let updated = 0;
     for (const wpProduct of response.data) {
-      const images = wpProduct.images?.map((i: any) => i.src) || [];
-      const cost = parseFloat(wpProduct.meta_data?.find((m: any) => m.key === "_alidropship_cost")?.value || "0") || null;
+      const images = wpProduct.images.map((i) => i.src);
+      const costMeta = wpProduct.meta_data.find((m) => m.key === "_alidropship_cost");
+      const cost = costMeta ? parseFloat(costMeta.value) || null : null;
       const existing = await db.select().from(productsTable).where(eq(productsTable.woocommerceId, wpProduct.id)).limit(1);
 
       if (existing.length > 0) {
@@ -51,7 +78,6 @@ async function runSync(req: any) {
           alidropshipCost: cost, woocommerceId: wpProduct.id, lastSyncedAt: new Date(), isVisible: true,
         }).returning();
 
-        const { productImagesTable } = await import("@workspace/db");
         for (let i = 0; i < images.length; i++) {
           await db.insert(productImagesTable).values({ productId: newProduct.id, originalUrl: images[i], sortOrder: i, isPrimary: i === 0 });
         }
@@ -61,9 +87,10 @@ async function runSync(req: any) {
 
     await db.insert(syncLogsTable).values({ type: "products", status: "success", message: `Synced ${updated} products from WordPress`, productsUpdated: updated, errorsCount: 0 });
     logger.info({ updated }, "WordPress sync completed");
-  } catch (err: any) {
-    logger.error({ err: err.message }, "WordPress sync failed");
-    await db.insert(syncLogsTable).values({ type: "products", status: "error", message: err.message || "Sync failed", productsUpdated: 0, errorsCount: 1 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Sync failed";
+    logger.error({ err: message }, "WordPress sync failed");
+    await db.insert(syncLogsTable).values({ type: "products", status: "error", message, productsUpdated: 0, errorsCount: 1 });
   } finally {
     isSyncing = false;
   }
@@ -84,8 +111,8 @@ router.get("/admin/sync/status", requireAdmin, async (_req, res): Promise<void> 
   });
 });
 
-router.post("/admin/sync/trigger", requireAdmin, async (req, res): Promise<void> => {
-  runSync(req).catch(err => logger.error({ err }, "Background sync error"));
+router.post("/admin/sync/trigger", requireAdmin, async (_req, res): Promise<void> => {
+  runSync().catch(err => logger.error({ err }, "Background sync error"));
   res.json({ lastProductSync: null, lastPriceSync: null, lastOrderSync: null, lastExchangeRateSync: null, isRunning: true, productCount: 0, syncErrors: 0 });
 });
 
@@ -101,7 +128,7 @@ router.get("/admin/sync/wordpress-config", requireAdmin, async (_req, res): Prom
 });
 
 router.put("/admin/sync/wordpress-config", requireAdmin, async (req, res): Promise<void> => {
-  const { siteUrl, consumerKey, consumerSecret, syncIntervalHours } = req.body;
+  const { siteUrl, consumerKey, consumerSecret, syncIntervalHours } = req.body as WpSyncConfig;
   const value = JSON.stringify({ siteUrl, consumerKey, consumerSecret, syncIntervalHours });
   const existing = await db.select().from(remoteConfigTable).where(eq(remoteConfigTable.key, "wordpress")).limit(1);
   if (existing.length > 0) {

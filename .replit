@@ -28,4 +28,3 @@ timeoutMs = 20000
 [userenv]
 
 [userenv.shared]
-JWT_SECRET = "ms-aeb9728a58764d1299e53a55921deeb9-b8cd92edea804424ad287f85328fae0d"

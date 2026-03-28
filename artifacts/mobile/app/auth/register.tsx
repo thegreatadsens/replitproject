@@ -29,8 +29,9 @@ export default function RegisterScreen() {
       await register({ name: name.trim(), email: email.trim(), password, phone: phone.trim() || null });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
-    } catch (err: any) {
-      Alert.alert('Registration Failed', err?.data?.error ?? err?.message ?? 'Failed to create account');
+    } catch (err: unknown) {
+      const e = err as { data?: { error?: string }; message?: string };
+      Alert.alert('Registration Failed', e?.data?.error ?? e?.message ?? 'Failed to create account');
     } finally {
       setLoading(false);
     }

@@ -18,3 +18,5 @@ export * from "./shipping_zones";
 export * from "./exchange_rates";
 export * from "./status_rewrites";
 export * from "./payment_gateways";
+export * from "./abandoned_carts";
+export * from "./stock_alerts";

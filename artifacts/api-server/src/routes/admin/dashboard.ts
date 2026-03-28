@@ -39,18 +39,21 @@ router.get("/admin/dashboard", requireAdmin, async (_req, res): Promise<void> =>
     db.select().from(syncLogsTable).orderBy(desc(syncLogsTable.createdAt)).limit(1),
   ]);
 
-  let topProducts: any[] = [];
+  type TopProduct = { id: number | null; title: string; imageUrl: string | null; totalSold: number; revenue: number };
+  let topProducts: TopProduct[] = [];
   if (topProductsSold.length) {
-    const productIds = topProductsSold.map(r => r.productId).filter(Boolean) as number[];
+    const productIds = topProductsSold.map(r => r.productId).filter((id): id is number => id !== null);
     const products = productIds.length > 0 ? await db.select().from(productsTable).where(inArray(productsTable.id, productIds)) : [];
     const images = productIds.length > 0 ? await db.select().from(productImagesTable).where(inArray(productImagesTable.productId, productIds)) : [];
     topProducts = topProductsSold.map(r => {
       const p = products.find(pr => pr.id === r.productId);
       const img = images.find(i => i.productId === r.productId);
+      const cloudinary = img?.cloudinaryUrl ?? null;
+      const original = img?.originalUrl ?? null;
+      const imageUrl = cloudinary ?? (original ? `/api/image?url=${encodeURIComponent(original)}` : null);
       return {
         id: r.productId, title: p?.customTitle || p?.title || "Unknown",
-        imageUrl: img?.cloudinaryUrl || img?.originalUrl || null,
-        totalSold: Number(r.totalSold), revenue: Number(r.revenue),
+        imageUrl, totalSold: Number(r.totalSold), revenue: Number(r.revenue),
       };
     });
   }

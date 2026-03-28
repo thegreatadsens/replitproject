@@ -15,8 +15,9 @@ import { SkeletonCard, SkeletonBanner } from '@/components/SkeletonCard';
 import { C, TAB_BAR_HEIGHT, WEB_TOP_INSET } from '@/constants/colors';
 import { useGeo } from '@/context/GeoContext';
 import { useAuth } from '@/context/AuthContext';
+import { ms, sp } from '@/utils/scale';
 
-const CARD_GAP = 12;
+const CARD_GAP = ms(12);
 
 function SectionRow({ section }: { section: AppSection }) {
   const { currency } = useGeo();
@@ -190,18 +191,18 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12 },
-  storeName: { color: C.text, fontSize: 22, fontFamily: 'Inter_700Bold' },
-  tagline: { color: C.textSecondary, fontSize: 12, fontFamily: 'Inter_400Regular', marginTop: 1 },
-  searchBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.bgElevated, justifyContent: 'center', alignItems: 'center' },
-  categorySection: { marginTop: 20 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 12 },
-  sectionTitle: { color: C.text, fontSize: 17, fontFamily: 'Inter_700Bold' },
-  sectionTitleSkel: { height: 17, width: 120, backgroundColor: C.bgElevated, borderRadius: 4 },
-  seeAll: { color: C.primary, fontSize: 13, fontFamily: 'Inter_500Medium' },
-  horizScroll: { paddingHorizontal: 16 },
-  sectionWrap: { marginTop: 24 },
-  catItem: { alignItems: 'center', gap: 6, width: 64 },
-  catIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.bgCard, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: C.border },
-  catName: { color: C.textSecondary, fontSize: 11, fontFamily: 'Inter_500Medium', textAlign: 'center' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: ms(16), paddingBottom: ms(12) },
+  storeName: { color: C.text, fontSize: sp(22), fontFamily: 'Inter_700Bold' },
+  tagline: { color: C.textSecondary, fontSize: sp(12), fontFamily: 'Inter_400Regular', marginTop: ms(1) },
+  searchBtn: { width: ms(40), height: ms(40), borderRadius: ms(20), backgroundColor: C.bgElevated, justifyContent: 'center', alignItems: 'center' },
+  categorySection: { marginTop: ms(20) },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: ms(16), marginBottom: ms(12) },
+  sectionTitle: { color: C.text, fontSize: sp(17), fontFamily: 'Inter_700Bold' },
+  sectionTitleSkel: { height: ms(17), width: ms(120), backgroundColor: C.bgElevated, borderRadius: ms(4) },
+  seeAll: { color: C.primary, fontSize: sp(13), fontFamily: 'Inter_500Medium' },
+  horizScroll: { paddingHorizontal: ms(16) },
+  sectionWrap: { marginTop: ms(24) },
+  catItem: { alignItems: 'center', gap: ms(6), width: ms(64) },
+  catIcon: { width: ms(56), height: ms(56), borderRadius: ms(28), backgroundColor: C.bgCard, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: C.border },
+  catName: { color: C.textSecondary, fontSize: sp(11), fontFamily: 'Inter_500Medium', textAlign: 'center' },
 });

@@ -19,6 +19,7 @@ import { CartProvider } from "@/context/CartContext";
 import { GeoProvider } from "@/context/GeoContext";
 import { C } from "@/constants/colors";
 import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
+import "@/utils/i18n";
 
 if (process.env.EXPO_PUBLIC_DOMAIN) {
   setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);

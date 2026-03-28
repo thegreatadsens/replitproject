@@ -17,16 +17,37 @@ function isAllowedHost(hostname: string): boolean {
   return false;
 }
 
+/**
+ * Resolve a product image to a stealth-safe URL.
+ *
+ * Priority:
+ *  1. cloudinaryUrl already set → return as-is (already on Cloudinary CDN).
+ *  2. CLOUDINARY_CLOUD_NAME env set → wrap originalUrl in a Cloudinary fetch URL
+ *     so all images are served through Cloudinary regardless of origin (hides supplier).
+ *  3. Fallback → proxy via /api/image?url=... only if the host is in the allow-list.
+ *
+ * This ensures customer-facing images never directly expose supplier domains.
+ */
 export function resolveStealthImageUrl(
   cloudinaryUrl: string | null,
   originalUrl: string | null,
 ): string | null {
   if (cloudinaryUrl) return cloudinaryUrl;
   if (!originalUrl) return null;
+
   try {
     const { hostname, protocol } = new URL(originalUrl);
     if (!["http:", "https:"].includes(protocol)) return null;
     if (PRIVATE_IP_RE.test(hostname)) return null;
+
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    if (cloudName) {
+      // Cloudinary fetch: transforms and caches remote images on-the-fly.
+      // w_800,q_auto,f_auto strips EXIF metadata and applies compression.
+      const encoded = encodeURIComponent(originalUrl);
+      return `https://res.cloudinary.com/${cloudName}/image/fetch/w_800,q_auto,f_auto/${encoded}`;
+    }
+
     if (!isAllowedHost(hostname)) return null;
     return `/api/image?url=${encodeURIComponent(originalUrl)}`;
   } catch {

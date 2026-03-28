@@ -149,7 +149,8 @@ router.post("/orders", requireAuth, async (req, res): Promise<void> => {
   await db.insert(orderItemsTable).values(finalItems);
   await db.delete(cartItemsTable).where(eq(cartItemsTable.cartId, cart.id));
 
-  // Silently forward dropship items to WooCommerce (non-blocking, fire-and-forget)
+  // Forward dropship items to WooCommerce, then persist the returned Woo order ID
+  // so the scheduler's pullSupplierTracking can match orders for status sync.
   if (orderType === "dropship" || orderType === "mixed") {
     const dropshipProductIds = new Set(
       products.filter(p => p.type === "dropship").map(p => p.id)
@@ -166,7 +167,8 @@ router.post("/orders", requireAuth, async (req, res): Promise<void> => {
           woocommerceId: product?.woocommerceId ?? null,
         };
       });
-    void forwardDropshipToWoo(order.id, dropshipForwardItems, {
+    // Run asynchronously but capture the result for ID persistence
+    forwardDropshipToWoo(order.id, dropshipForwardItems, {
       fullName: address.fullName,
       phone: address.phone,
       addressLine1: address.addressLine1,
@@ -174,7 +176,17 @@ router.post("/orders", requireAuth, async (req, res): Promise<void> => {
       state: address.state,
       country: address.country,
       postalCode: address.postalCode,
-    });
+    }).then(wooOrderId => {
+      if (wooOrderId) {
+        db.update(ordersTable)
+          .set({ woocommerceOrderId: wooOrderId })
+          .where(eq(ordersTable.id, order.id))
+          .catch((err: unknown) => {
+            const msg = err instanceof Error ? err.message : String(err);
+            console.error(`Failed to persist woocommerceOrderId for order ${order.id}: ${msg}`);
+          });
+      }
+    }).catch(() => { /* forward failure is non-fatal — logged inside forwardDropshipToWoo */ });
   }
 
   const insertedItems = await db.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, order.id));

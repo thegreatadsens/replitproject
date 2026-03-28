@@ -171,24 +171,21 @@ export function applyPsychologicalPricing(
 }
 
 /**
- * Converts a PKR price (as stored in the DB) to the target display currency,
- * routing through USD as the canonical base: PKR → USD → target.
+ * Converts a USD price (as stored in the DB) to the target display currency.
  *
- * DB prices are stored in PKR for historical/operational reasons.
- * All external pricing math treats USD as the canonical unit at rest.
+ * DB product prices are stored in USD at rest (canonical base currency).
+ * All display conversion is a single step: USD → target.
  *
- * @param pricePkr - Raw price from DB (PKR)
- * @param targetCurrency - Desired display currency
- * @param rates - USD-base rate map (pass pre-fetched for bulk conversion)
+ * @param priceUsd - Raw price from DB (USD)
+ * @param targetCurrency - Desired display currency (ISO 4217)
+ * @param rates - USD-base rate map: { PKR: 280, GBP: 0.787, ... }
  */
 export function convertDbPriceToDisplay(
-  pricePkr: number,
+  priceUsd: number,
   targetCurrency: string,
   rates: Record<string, number>,
 ): number {
-  const pkrPerUsd = rates["PKR"] ?? 280;
   const usdToTarget = rates[targetCurrency] ?? 1.0;
-  const priceUsd = pricePkr / pkrPerUsd;
   return applyPsychologicalPricing(priceUsd, targetCurrency, usdToTarget);
 }
 

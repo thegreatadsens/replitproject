@@ -18,11 +18,14 @@ async function detectCountryFromIp(ip: string): Promise<string> {
     || ip.startsWith("::ffff:127.");
   if (isLocal) return "PK";
   try {
-    const response = await fetch(`http://ip-api.com/json/${ip}?fields=countryCode`, {
+    // ipapi.co offers free HTTPS geolocation (30k req/month free tier)
+    const response = await fetch(`https://ipapi.co/${ip}/country/`, {
       signal: AbortSignal.timeout(2000),
+      headers: { Accept: "text/plain" },
     });
-    const json = (await response.json()) as { countryCode?: string };
-    return json.countryCode ?? "PK";
+    const text = (await response.text()).trim().toUpperCase();
+    if (/^[A-Z]{2}$/.test(text)) return text;
+    return "PK";
   } catch {
     return "PK";
   }
